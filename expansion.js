@@ -1,7 +1,7 @@
 'use strict';
 const extraTours = [
   ['風之森林','看風向，提前游到星星落點','接星、躲雨雲，累積 520 分','葉子往哪飄，星星就往哪偏。\n白色光圈星先落水，再到藍圈接。\n收集 3 顆藍星，得分翻倍 5 秒。','雙倍加分'],
-  ['鏡光湖','你往左，綠圍巾往右接綠圈星','夥伴接 4 顆綠圈星，合計 420 分','普通星由紅圍巾接。\n綠圈星由夥伴接，每顆多 15 分。\n白圈星會彈起，紅圍巾到藍圈接。','綠圈星'],
+  ['鏡光湖','跟著箭頭滑，看到勾勾就停','接 3 顆綠圈星，合計 320 分','普通星由紅圍巾接。\n跟著箭頭滑，讓夥伴接綠圈星。\n白圈星會彈起，紅圍巾到藍圈接。','綠圈星'],
   ['彩虹飛瀑','迎向發光的木頭，上滑摘星','摘 2 顆彩虹星，達 480 分','彩虹木靠近時，上滑或按跳躍。\n在空中摘星，每顆另加 50 分。\n撞木 5 次失敗，漩渦只能閃開。','彩虹星']
 ];
 function expansionLimit(){return !passes.has(4)?4:!passes.has(5)?5:6}
@@ -19,14 +19,45 @@ function configureExpansion(){
 function extraHint(){
  const t=game.elapsed;
  if(level===4)return t<3?'看葉子，往下風處接星':game.drops.some(d=>d.destination!=null&&!d.resolved)?'白圈星會彈起，往藍圈接！':t>22?'風變大了！小心雨雲':'順著葉子移動，接住星星';
- if(level===5)return t<3?'綠圈星交給反向游的夥伴':'綠圈星　'+game.special+' / 4　·　每顆多 15 分';
+ if(level===5){
+   const target=mirrorTarget();
+   const count=game.special>=3?'綠圈星 ✓':'綠圈星 '+game.special+' / 3';
+   if(target!==null){
+     const dx=target-game.x;
+     return count+'　'+(Math.abs(dx)<58?'對準了，停一下':dx<0?'← 往左滑':'往右滑 →');
+   }
+   return count+'　'+(t<5?'紅圍巾接普通星':game.drops.some(d=>d.arc!==undefined&&!d.resolved)?'到藍圈接彈跳星':'接星星拚連擊');
+ }
  byId('logHits').textContent=game.logHits+' / 5';
  byId('wood').classList.toggle('danger',game.logHits===4);
  byId('jump').disabled=t-game.jumpAt<jumpInterval;
  return game.logHits===4?'再撞一次就失敗':t<3?'迎著彩虹木跳！':'彩虹星 '+game.special+' / 2';
 }
 function windOffset(p){const u=clamp((p-.24)/.64,0,1);return 1-u*u*(3-2*u)}
+// Only point at the next catch. Never direct the player away from a rebound.
+function mirrorTarget(){
+ const d=game.drops.find(drop=>!drop.resolved);
+ if(!d?.variants[0].partner)return null;
+ return width-d.variants[0].end;
+}
+function spawnMirror(){
+ const i=game.count++, t=game.next;
+ const travel=2.36-.014*t;
+ if(t+travel>29.9){game.next=Infinity;return}
+ const partner=i%3===1, ring=i===9||i===18;
+ // Choose lanes by the red otter's actual travel, not the green star's screen position.
+ const start=[1,1,2,3,3,2,1,3];
+ const red=i<start.length?start[i]:chooseLane(n=>n!==game.lastLane&&Math.abs(n-game.lastLane)<=2&&(!partner||n!==2));
+ const end=43+76*(partner?4-red:red);
+ const kind=ring?'ring':!partner&&i%3===2?'blue':'gold';
+ const d={progress:0,travel,resolved:false,variants:[{kind,x:end,end,drift:0,partner}]};
+ if(ring){d.destination=43+76*(red<2?red+2:red-2)}
+ game.drops.push(d);
+ game.lastLane=ring?(d.destination-43)/76:red;
+ game.next+=ring?1.94:t<7?1.26:t<18?1.01:.82;
+}
 function spawnExtra(){
+ if(level===5)return spawnMirror();
  if(level===6){
   const before=game.hazards.length;
   spawnRapids();
@@ -36,32 +67,32 @@ function spawnExtra(){
   }
   return;
  }
- const i=game.count++,wind=level===4,fast=game.next>=20;
- const travel=(wind?1.92:2.02)-game.next*.019;
+ const i=game.count++,fast=game.next>=20;
+ const travel=1.92-game.next*.019;
  if(game.next+travel>29.86){game.next=Infinity;return}
- const ring=wind?[5,14,23,33].includes(i):[6,15,25].includes(i);
- const partner=!wind&&!ring&&(i%3===1||i%8===3);
- const blue=!partner&&!ring&&i%5===2;
- let lane=chooseLane(n=>n!==game.lastLane&&(!partner||n!==2)&&Math.abs(n-game.lastLane)<=(fast?4:3));
- if(i===0)lane=wind?3:1;
+ const ring=[5,14,23,33].includes(i);
+
+ const blue=!ring&&i%5===2;
+ let lane=chooseLane(n=>n!==game.lastLane&&Math.abs(n-game.lastLane)<=(fast?4:3));
+ if(i===0)lane=3;
  const end=43+76*lane;
  const gust=(lane===0? -1:lane===4?1:Math.floor(i/3)%2?-1:1);
- const drift=wind?gust*(fast?124:76):0;
- const item={kind:ring?'ring':blue?'blue':'gold',x:end-drift,end,drift,partner};
+ const drift=gust*(fast?124:76);
+ const item={kind:ring?'ring':blue?'blue':'gold',x:end-drift,end,drift};
  const drop={progress:0,travel,resolved:false,variants:[item]};
  if(ring){
    drop.destination=43+76*chooseLane(n=>Math.abs(n-lane)>=2);
    if(game.next+travel+1.5>30){item.kind='gold';delete drop.destination}
- }else if(wind&&i%4===3){
+ }else if(i%4===3){
    const alt=lane<2?4:0;
    drop.variants.push({kind:blue?'gold':'blue',x:43+76*alt,end:43+76*alt,drift:0});
- }else if(wind&&i%4===2){
+ }else if(i%4===2){
    const other=lane<2?lane+2:lane-2;
    drop.variants.push({kind:'cloud',x:43+76*other,end:43+76*other,drift:0});
  }
  game.drops.push(drop);game.lastLane=lane;
  // Leave a clean catch window for the rebound, without interrupting the stream.
- game.next+=ring?1.87:(wind?.86:.94)-.012*game.next;
+ game.next+=ring?1.87:.86-.012*game.next;
 }
 function rainbowJump(){
  for(const h of game.hazards){
@@ -125,8 +156,21 @@ function drawExtraPlay(time){
   ctx.save();ctx.globalAlpha=.75;ctx.setLineDash([3,7]);ctx.strokeStyle='#a7ffec';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(game.x,y);ctx.lineTo(p,y);ctx.stroke();ctx.restore();
   const close=Math.abs(game.x-p)<72;
   sprite(friend,p,y-(close?playerSize*.62:0)+Math.sin(time*3)*3,playerSize*.9);
-  for(const d of game.drops)if(!d.resolved&&d.variants[0].partner&&d.progress>.24){
-   const a=d.variants[0];ctx.save();ctx.globalAlpha=.8;oval(width-a.end,catchLine+playerSize*.4,26,5,'#8bffbd');ctx.restore()
+  const target=mirrorTarget();
+  if(target!==null){
+   const delta=target-game.x, aligned=Math.abs(delta)<58;
+   const pos=clamp(target,49,341),base=height*.91+clamp((height-700)*.07,-7,9);
+   ctx.save();ctx.translate(pos,base);ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.fillStyle='#082e32eb';ctx.strokeStyle='#95ffc5';ctx.lineWidth=2;
+   ctx.beginPath();ctx.roundRect(-34,-14,68,28,14);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#aaffd9';ctx.lineWidth=3.4;
+   ctx.beginPath();
+   if(aligned){ctx.moveTo(-9,0);ctx.lineTo(-3,6);ctx.lineTo(9,-6)}
+   else{
+    const dir=Math.sign(delta);ctx.scale(dir,1);
+    ctx.moveTo(-15,0);ctx.lineTo(15,0);ctx.moveTo(7,-7);ctx.lineTo(15,0);ctx.lineTo(7,7)
+   }
+   ctx.stroke();ctx.restore();
   }
  }else{
    for(const h of game.hazards)if(h.prize&&!h.taken&&!h.hit&&h.age>=-1.1&&h.age<.13){
