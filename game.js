@@ -14,19 +14,25 @@ const phases = [
   { start: 20, interval: 0.42, travel: 1.32, clouds: [2, 7, 13, 17], pairs: [4, 10, 15, 19] },
 ];
 const records = ['otter.lake.best', 'otter.lake.rebound.best', 'otter.lake.rapids.best'];
-const goals = [500, 450, 360, 520, 320, 480];
-const stageNames = ['第一關', '第二關', '第三關','第四關','第五關','第六關'];
-const entrances = ['home', 'intro', 'rapids','wind','twins','summit'];
-// Legacy clears at 260 do not prove a 450-point round with three rebounds.
-const secondClearKey = 'otter.lake.rebound.cleared.' + goals[1];
-let clearedLake = false;
-const best = [0,0,0,0,0,0];
+const goals = [500, 450, 360, 520, 320, 480, 400, 360, 380, 450];
+const quotas = [0,0,0,0,3,2,9,3,10,2];
+const units = ['','','','','顆綠圈星','顆彩虹星','朵睡蓮','次水柱','顆音符','枚皇冠'];
+const stageNames = Array.from('一二三四五六七八九十', n=>'第'+n+'關');
+const entrances = ['home','intro','rapids','wind','twins','summit','lilies','whale','musicfest','galaxy'];
+const titles = ['月亮湖','月光跳跳湖','激流大峽谷',...extraTours.map(stage=>stage[0])];
+const params = new URLSearchParams(location.search);
+const testing = params.get('test') === '1';
+const saveRoot = testing ? 'otter.trial10.' : 'otter.six.';
+const best = Array(goals.length).fill(0);
 const passes = new Set();
-records.push("wind","twins","summit");
-records.forEach((k,i)=>{records[i]='otter.six.'+k});
+records.push('wind','twins','summit','lilies','whale','musicfest','galaxy');
+records.forEach((key,i)=>records[i]=saveRoot+key);
 try {
-  for(let i=1;i<=6;i++)if(localStorage.getItem('otter.six.pass.'+i)==='yes')passes.add(i);
-  ['otter.lake.best','otter.lake.rebound.best','otter.lake.rapids.best'].forEach((k,i)=>best[i]=Number(localStorage.getItem(k))||0);
+  for(let i=1;i<=goals.length;i++)if(localStorage.getItem(saveRoot+'pass.'+i)==='yes')passes.add(i);
+  if(!testing){
+    ['otter.lake.best','otter.lake.rebound.best','otter.lake.rapids.best'].forEach((k,i)=>best[i]=Number(localStorage.getItem(k))||0);
+    if(localStorage.getItem('otter.lake.rebound.cleared.'+goals[1])==='yes')passes.add(2);
+  }
 } catch {}
 const friend = byId('friend');
 const relayPoints = 30;
@@ -81,6 +87,7 @@ function leap() {
   notes([494, 740, 988], 0.13);
 }
 function lift() {
+  if(level>=7)return game.air || 0;
   const t = (game.elapsed - game.jumpAt) / airTime;
   return t >= 0 && t < 1 ? 4 * t * (1 - t) * Math.min(115, height * 0.155) : 0;
 }
@@ -88,7 +95,7 @@ const keys = new Set();
 
 try {
   records.forEach((key, i) => (best[i] = Math.max(best[i], Number(localStorage.getItem(key)) || 0)));
-  clearedLake = passes.has(2) || localStorage.getItem(secondClearKey) === 'yes';
+  if(best[0]>=goals[0])passes.add(1);
   sound = (localStorage.getItem('otter.six.sound') ?? localStorage.getItem('otter.lake.sound')) !== 'off';
   const savedMusic = localStorage.getItem('otter.six.music') ?? localStorage.getItem('otter.lake.music');
   musicOn = savedMusic === null ? sound : savedMusic === 'on';
@@ -176,31 +183,58 @@ byId('audio').onclick = () => {
   notes([659, 880]);
 };
 
+// Trial links never grant a clear or a high score in the normal game.
 function unlockedLevel() {
-  if (best[0] < goals[0]) return 1;
-  // Older scores did not record whether three lanterns were lit in that round.
-  return clearedLake ? 3 : 2;
+  if(testing)return goals.length;
+  let n=1;
+  while(n<goals.length && passes.has(n))n++;
+  return n;
 }
-
+// Older editions allowed starting at stage 4. Retain earned stages and
+// their immediate successors, without writing clears for skipped stages.
+function canPlay(n){
+  return testing || n===1 || passes.has(n) || passes.has(n-1);
+}
+const nav=byId('stages');
+lake.classList.toggle('testing',testing);
+const buttons=stageNames.map((title,i)=>{
+  const btn=document.createElement('button');
+  btn.textContent=i+1;
+  btn.id='l'+(i+1);
+  btn.onclick=()=>show(entrances[i]);
+  nav.append(btn);
+  return btn;
+});
+function refreshStages(){
+  buttons.forEach((btn,i)=>{
+    const n=i+1, done=passes.has(n);
+    btn.disabled=!canPlay(n);
+    btn.classList.toggle('done',done);
+    btn.setAttribute('aria-current',String(level===n));
+    btn.setAttribute('aria-label',stageNames[i]+' '+titles[i]+(btn.disabled?'，未解鎖':done?'，已過關':''));
+  });
+}
 function show(next) {
   const requested = entrances.indexOf(next) + 1;
   if (requested) {
-    level = requested>3 ? Math.min(requested, expansionLimit()) : Math.min(requested, unlockedLevel());
+    level = canPlay(requested) ? requested : unlockedLevel();
     next = entrances[level - 1];
     lake.dataset.level = String(level);
     const track = 'assets/otter-' + (1+(level-1)%3) + '.mp3';
     if (soundtrack.getAttribute('src') !== track) soundtrack.src = track;
     byId('recordTitle').textContent = stageNames[level - 1] + '最高分';
     byId('best').textContent = best[level - 1];
-    byId('second').disabled = unlockedLevel() < 2;
-    byId('third').disabled = unlockedLevel() < 3;
+    refreshStages();
   }
   screen = lake.dataset.screen = next;
   byId('addon').hidden=!(requested && level>3);
   if(requested&&level>3) configureExpansion();
   byId('newrules').hidden=level<4;
   byId('metric').hidden=level<4;
-  byId('more').textContent='新挑戰　'+stageNames[expansionLimit()-1]+'　›';
+  nav.hidden=!requested;
+  byId('toRiver').hidden=!requested;
+  byId('river').hidden=next!=='river';
+  if(next==='river')refreshRiver();
   syncMusic();
   if (next === 'intro') resetDemo();
   byId('rapids').hidden = next !== 'rapids';
@@ -247,6 +281,7 @@ function start() {
     shake: 0,
     moved: false,
   };
+  if(level>=7)setupFestival();
   show('playing');
   updateHud();
 }
@@ -263,35 +298,30 @@ function resume() {
 function finish() {
   const index = level - 1;
   const shortfall = Math.max(0, goals[index] - game.score);
-  const missing = level === 2 ? Math.max(0, 3 - game.rebounds) : Math.max(0, ([0,0,0,0,3,2][index])-game.special);
+  const missing = level === 2 ? Math.max(0, 3 - game.rebounds) : Math.max(0, quotas[index]-game.special);
   const crashed = game.logHits >= logLimit;
   const won = !shortfall && !missing && !crashed;
-  const advance = won && level < 6;
+  const advance = won && level < goals.length;
   if(won)passes.add(level);
   best[index] = Math.max(best[index], game.score);
-  if (won && level === 2) clearedLake = true;
   try {
     localStorage.setItem(records[index], String(best[index]));
-    if (won) localStorage.setItem('otter.six.pass.'+level,'yes');
+    if (won) localStorage.setItem(saveRoot+'pass.'+level,'yes');
   } catch {}
   byId('best').textContent = byId('high').textContent = best[index];
   byId('verdict').textContent = won
-    ? level === 6
-      ? (passes.size===6?'六關全破！':'延伸三關全破！')
+    ? passes.size === goals.length && level === goals.length
+      ? '十關全破！'
       : stageNames[index] + '過關！'
     : stageNames[index] + '未過關';
   const gaps = [];
   if (shortfall) gaps.push('差 ' + shortfall + ' 分');
-  if (missing) gaps.push('少 ' + missing + (level===5?' 顆綠圈星':level===6?' 顆彩虹星':' 顆彈跳星'));
-  const messages = [
-    '月光跳跳湖已解鎖',
-    '三盞燈亮了，前往激流大峽谷！',
-    '接著挑戰風之森林！','鏡光湖已解鎖！','最後一關，挑戰彩虹飛瀑！','再試一次，挑戰最高分！',
-  ];
+  if (missing) gaps.push('少 ' + missing + ' ' + (units[index] || '顆彈跳星'));
+  const outcome=level===goals.length?'再來一局，挑戰最高分！':(testing?'下一關：':'已解鎖：')+titles[level];
   byId('story').textContent = crashed
     ? '撞到 5 次漂流木，試試上滑跳過！'
     : won
-      ? messages[index]
+      ? outcome
       : gaps.join('，');
   byId('story').classList.toggle('shortfall', !won);
   byId('finalScore').textContent = game.score;
@@ -303,11 +333,11 @@ function finish() {
   byId('relayResult').hidden = game.relays === 0;
   byId('relayResult').textContent =
     '愛心接力 ' + game.relays + ' 次　+' + game.relays * relayPoints + ' 分';
-  if(level>3)byId('extra').textContent=level===4?'+'+game.extra:game.special+' 顆';
-  friend.hidden = !won || level === 1 || level===4 || level===5;
+  if(level>3)byId('extra').textContent=level===4?'+'+game.extra:game.special+' '+units[index][0];
+  friend.hidden = !won || ![2,3,6,10].includes(level);
   byId('portrait').hidden = won && level === 2;
   byId('end').classList.toggle('canAdvance', advance);
-  byId('end').classList.toggle('champion', won && (level === 3 || level===6));
+  byId('end').classList.toggle('champion', won && (level === 3 || level===6 || level===10));
   byId('nextLevel').hidden = !advance;
   byId('nextLevel').textContent = '前往'+(stageNames[level]||'首頁');
   show('end');
@@ -318,19 +348,16 @@ byId('start').onclick =
   byId('beginLake').onclick =
   byId('beginRiver').onclick =
     start;
-byId('second').onclick = () => show('intro');
-byId('third').onclick = () => show('rapids');
 byId('nextLevel').onclick = () => {
   if (screen === 'end' && !byId('nextLevel').hidden) show(entrances[level]);
 };
-byId('more').onclick=()=>show(entrances[expansionLimit()-1]);
-for(let i=4;i<=6;i++)byId('l'+i).onclick=()=>show(entrances[i-1]);
 byId('playNew').onclick=start;
-const requestedLevel = Number(new URLSearchParams(location.search).get('level'));
-show(entrances[requestedLevel - 1] || 'home');
+const requestedLevel = Number(params.get('level'));
+makeRiverMenu();
+show(entrances[requestedLevel - 1] || 'river');
 byId('pause').onclick = pause;
 byId('resume').onclick = resume;
-document.querySelectorAll('.back').forEach((button) => (button.onclick = () => show('home')));
+document.querySelectorAll('.back').forEach((button) => (button.onclick = () => show('river')));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
@@ -554,6 +581,8 @@ function resolve(drop, item) {
       game.doubleUntil = game.elapsed + 5;
       label = '月光 ×2';
       notes([659, 880, 1047, 1319, 1568], 0.32);
+    } else if (item.kind==='note') {
+      notes([tunes[Math.round((item.end-43)/76)]],item.long ? .5 : .17);
     } else if (relay) {
       notes([880, 1109, 1319, 1760], 0.22);
     } else if (rebounded) {
@@ -564,6 +593,7 @@ function resolve(drop, item) {
       notes([[523, 587, 659, 784, 880, 1047][Math.min(game.combo - 1, 5)], 1319], 0.18);
     }
   }
+  if (level >= 7 && item && !hitCloud) festivalCatch(item);
   if (level === 5 && item && !hitCloud) {
     label = (item.partner ? '綠圍巾 +' : '紅圍巾 +') + (game.score - beforeScore);
   }
@@ -630,6 +660,7 @@ function step(dt) {
   game.bounce = Math.max(0, game.bounce - dt);
   game.shake = Math.max(0, game.shake - dt);
   if (game.elapsed >= game.next) spawn();
+  if(level>=7)tickFestival();
   if (level === 3 || level===6) {
     if(level===6)rainbowJump();
     advanceHazards(dt);
@@ -791,6 +822,7 @@ const fireflies = Array.from({ length: 46 }, () => ({
 }));
 function draw(time) {
   ctx.clearRect(0, 0, width, height);
+  if(screen==='river')return drawRiverMap(time);
   for (const f of fireflies) {
     const pulse = 0.55 + 0.45 * Math.sin(f.phase + time * 1.8);
     ctx.globalAlpha = pulse * 0.86;
@@ -804,20 +836,21 @@ function draw(time) {
   ctx.globalAlpha = 1;
   if (screen === 'home') {
     const bob = Math.sin(time * 2);
-    star(138, height * 0.379 + 5 * bob, 28, -0.29 + 0.1 * bob);
-    star(297, height * 0.46 - 5 * bob, 20, 0.27, true);
-    star(63, height * 0.566 + 4 * bob, 13, -0.2);
+    star(138, height * 0.333 + 5 * bob, 28, -0.29 + 0.1 * bob);
+    star(297, height * 0.415 - 5 * bob, 20, 0.27, true);
+    star(63, height * 0.513 + 4 * bob, 13, -0.2);
     sparkle(102, height * 0.36, 8 + bob * 2, '#fff09b');
     sparkle(164, height * 0.405, 6 - bob, '#fff09b');
     sparkle(320, height * 0.429, 7 + bob, '#fff09b');
     return;
   }
-  if (screen === 'intro') {
-    drawDemo(time);
-    return;
+  if(entrances.indexOf(screen)>0){
+    ctx.save();ctx.translate(0,-height*.089);
+    if(screen==='intro'){ctx.translate(0,height*.027);drawDemo(time)}
+    else if(screen==='rapids')drawRiverIntro(time);
+    else drawExtraIntro(time);
+    ctx.restore();return;
   }
-  if (screen === 'rapids') return drawRiverIntro(time);
-  if(entrances.indexOf(screen)>=3)return drawExtraIntro(time);
   if (screen === 'end') return;
   if (level === 2) drawShore(time);
   if (level === 3 || level===6) drawHazards();
@@ -834,7 +867,7 @@ function draw(time) {
   }
   const altitude = lift();
   const jump = altitude + 11 * Math.sin((game.bounce / 0.26) * Math.PI);
-  if (altitude > 0) {
+  if (altitude > 0 && level<=6) {
     const surface = height * 0.91 - playerSize * 0.06;
     const t = (game.elapsed - game.jumpAt) / airTime;
     ctx.save();
@@ -867,6 +900,7 @@ function draw(time) {
     ctx.globalAlpha = drop.resolved ? 0.3 : Math.min(1, drop.progress * 12);
     for (const item of drop.variants) {
       if(item.partner)mintRing(item.x,dropY,time);
+      if(item.kind==="note"){drawNote(item.x,dropY,22,time);continue;}
       if (item.kind === 'cloud') {
         cloud(item.x, dropY);
         continue;
@@ -896,6 +930,7 @@ function draw(time) {
     }
     ctx.globalAlpha = 1;
   }
+  if(level>=7)festivalForeground(time);
   for (const effect of game.effects) {
     const t = effect.age / (level === 5 ? 0.9 : 0.65);
     ctx.save();
@@ -922,7 +957,8 @@ function draw(time) {
       ctx.font = '900 20px Round, sans-serif';
       ctx.fillStyle = effect.partner ? '#aaffd9' : '#ffcfb9';
     }
-    const margin = level === 5 ? 72 : 56;
+    if(effect.tint){ctx.fillStyle=effect.tint;ctx.font='900 19px Round, sans-serif'}
+    const margin = Math.max(56,ctx.measureText(effect.label).width/2+6);
     const x = clamp(effect.x, margin, width - margin);
     ctx.strokeText(effect.label, x, catchLine - 33 - 55 * t);
     ctx.fillText(effect.label, x, catchLine - 33 - 55 * t);
@@ -1080,7 +1116,7 @@ function drawDemo(time) {
   const size = Math.min(height * 0.218, 156);
   const x = from + (to - from) * arc;
   const y =
-    cycle < 1.35 ? surface - height * 0.225 * (1 - (cycle / 1.35) ** 2) : arcY(arc, surface);
+    cycle < 1.35 ? surface - height * 0.16 * (1 - (cycle / 1.35) ** 2) : arcY(arc, surface);
   if (!demo.manual) {
     const slide = clamp((cycle - 1.45) / 1.05, 0, 1);
     demo.target = 195 + (to - 195) * slide * slide * (3 - 2 * slide);

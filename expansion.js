@@ -2,9 +2,12 @@
 const extraTours = [
   ['風之森林','看風向，提前游到星星落點','接星、躲雨雲，累積 520 分','葉子往哪飄，星星就往哪偏。\n白色光圈星先落水，再到藍圈接。\n收集 3 顆藍星，得分翻倍 5 秒。','雙倍加分'],
   ['鏡光湖','紅圍巾接金星、藍星\n反向滑，讓綠圍巾接綠圈星','合計 320 分 ＋ 接到 3 顆綠圈星','紅圍巾接金星、藍星，白圈星可彈跳。\n綠圈星跟箭頭反向滑，讓綠圍巾接。\n看到 ✓ 就停住，接到才得分，另加 15 分。','綠圈星'],
-  ['彩虹飛瀑','迎向發光的木頭，上滑摘星','摘 2 顆彩虹星，達 480 分','彩虹木靠近時，上滑或按跳躍。\n在空中摘星，每顆另加 50 分。\n撞木 5 次失敗，漩渦只能閃開。','彩虹星']
+  ['彩虹飛瀑','迎向發光的木頭，上滑摘星','摘 2 顆彩虹星，達 480 分','彩虹木靠近時，上滑或按跳躍。\n在空中摘星，每顆另加 50 分。\n撞木 5 次失敗，漩渦只能閃開。','彩虹星'],
+  ['睡蓮池','左右滑過粉紅睡蓮，一排全收再加分','開 9 朵花，累積 400 分','滑過粉紅花苞，一朵 15 分。\n一排三朵全開，另加 30 分。\n花苞消失前，也別漏接空中的星星！','睡蓮'],
+  ['鯨魚灣','游進泡泡圈，等水柱把你噴上去','搭 3 次水柱，累積 360 分','泡泡變大時，留在亮圈裡。\n水柱升起，自動摘星加 50 分。\n兩次噴水之間，接星星拚連擊。','水柱'],
+  ['星光樂祭','接粉紅音符，長音要停住','接 10 顆音符，累積 380 分','跟著琴鍵接音符，避開雨雲。\n有長尾巴的音符，接住後停半秒，\n多拿 30 分。藍星照樣能開雙倍！','音符'],
+  ['銀河決賽','開花、搭水柱、接音符，各 10 秒','拿 2 枚皇冠，累積 450 分','每段各有一枚皇冠，拿兩枚就夠。\n開 3 朵花、搭 1 次水柱、接 3 顆音符。\n每拿到一枚皇冠，另加 40 分。','皇冠']
 ];
-function expansionLimit(){return !passes.has(4)?4:!passes.has(5)?5:6}
 function configureExpansion(){
  const [name,how,goal,rules,metric]=extraTours[level-4];
  byId('addtitle').replaceChildren(...Array.from(name,char=>{let el=document.createElement('span');el.textContent=char;return el}));
@@ -14,9 +17,9 @@ function configureExpansion(){
  byId('playNew').textContent='開始'+stageNames[level-1];
  byId('metric').textContent=metric;
  byId('newrules').textContent=rules;
- for(let i=4;i<=6;i++){const el=byId('l'+i);el.disabled=i>expansionLimit();el.setAttribute('aria-current',String(level===i));el.textContent=(el.disabled?'鎖 · ':'')+stageNames[i-1]}
 }
 function extraHint(){
+ if(level>=7)return festivalHint();
  const t=game.elapsed;
  if(level===4)return t<3?'看葉子，往下風處接星':game.drops.some(d=>d.destination!=null&&!d.resolved)?'白圈星會彈起，往藍圈接！':t>22?'風變大了！小心雨雲':'順著葉子移動，接住星星';
  if(level===5){
@@ -60,6 +63,7 @@ function spawnMirror(){
  game.next+=ring?1.94:t<7?1.26:t<18?1.01:.82;
 }
 function spawnExtra(){
+ if(level>=7)return spawnFestival();
  if(level===5)return spawnMirror();
  if(level===6){
   const before=game.hazards.length;
@@ -128,6 +132,7 @@ function breeze(x,y,dir,time){
 }
 function sprite(img,x,y,w){if(img.naturalWidth)ctx.drawImage(img,x-w/2,y-w/2,w,w)}
 function drawExtraIntro(time){
+ if(level>=7)return festivalIntro(time);
  const t=time, bob=Math.sin(t*2),y=height*.535,sz=Math.min(156,height*.227);
  if(level===4){
    const d=Math.sin(t*1.45);
@@ -145,6 +150,7 @@ function drawExtraIntro(time){
  }
 }
 function drawExtraPlay(time){
+ if(level>=7)return festivalBackdrop(time);
  if(level===4){
   for(const d of game.drops){
    if(d.resolved||d.arc!==undefined||d.progress>.84)continue;

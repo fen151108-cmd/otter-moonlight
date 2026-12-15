@@ -6,15 +6,17 @@
     <meta name="theme-color" content="#071938" />
     <meta
       name="description"
-      content="每關 30 秒，和小水獺一起接星星、點亮湖燈，越過峽谷再挑戰風向、雙獺與彩虹跳躍！"
+      content="每關 30 秒，和小水獺一起接星星、點亮湖燈，越過峽谷再挑戰雙獺、睡蓮、水柱與星光樂祭！"
     />
-    <title>水獺撈星星｜六關大冒險</title>
+    <title>水獺撈星星｜十關大冒險</title>
     <link rel="preload" href="assets/round.ttf?v=5" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="assets/night.webp" as="image" />
     <link rel="icon" type="image/webp" href="assets/otter.webp" />
-    <link rel="stylesheet" href="game.css?v=mirror3" />
-    <script src="expansion.js?v=mirror3" defer></script>
-    <script src="game.js?v=mirror3" defer></script>
+    <link rel="stylesheet" href="game.css?v=ten1" />
+    <script src="expansion.js?v=ten1" defer></script>
+    <script src="festival.js?v=ten1" defer></script>
+    <script src="river.js?v=ten1" defer></script>
+    <script src="game.js?v=ten1" defer></script>
   </head>
   <body>
     <main id="lake" data-screen="home" data-level="1" aria-label="水獺撈星星">
@@ -41,11 +43,17 @@
       <button id="audio" class="glass icon" aria-label="關閉音效" aria-pressed="true">
         <span></span>
       </button>
-      <section id="home">
+      <section id="river" hidden>
+        <header><img src="assets/otter.webp" alt="" /><h2>水獺撈星星</h2></header>
+        <nav id="mapStops" aria-label="沿河選關"></nav>
+        <footer><span id="trailStatus"></span><button id="sail"></button></footer>
+      </section>
+      <button class="glass" id="toRiver" hidden>‹ 河流地圖</button>
+      <section id="home" hidden>
         <h1 aria-label="水獺撈星星">
           <span>水</span><span>獺</span><span>撈</span><span>星</span><span>星</span>
         </h1>
-        <p class="subtitle">六關挑戰・每關 30 秒</p>
+        <p class="subtitle">十關挑戰・每關 30 秒</p>
         <img
           id="hero"
           src="assets/otter.webp"
@@ -55,18 +63,13 @@
         <div class="dock">
           <p class="guide">左右滑動，接星星達到 500 分</p>
           <button id="start" class="primary">開始第一關</button>
-          <button id="more">新挑戰　第四關起　›</button>
         </div>
-        <nav id="levels" aria-label="選擇已解鎖的關卡">
-          <button id="second" disabled>第二關</button>
-          <button id="third" disabled>第三關</button>
-        </nav>
       </section>
+      <nav id="stages" aria-label="選擇關卡"></nav>
       <section id="addon" hidden>
         <h1 id="addtitle"></h1><p class="subtitle" id="addnum"></p>
         <div class="dock"><p class="guide" id="how"></p>
         <button class="primary" id="playNew"></button></div>
-        <nav id="newnav"><button class="back">首頁</button><button id="l4">第四關</button><button id="l5">第五關</button><button id="l6">第六關</button></nav>
       </section>
       <section id="intro" hidden>
         <h1 aria-label="月光跳跳湖">
@@ -84,7 +87,6 @@
           </p>
           <button id="beginLake" class="primary">開始第二關</button>
         </div>
-        <button class="back">回首頁</button>
       </section>
       <section id="rapids" hidden>
         <h1 aria-label="激流大峽谷">
@@ -95,7 +97,6 @@
           <p class="guide">上滑跳過漂流木，左右閃漩渦<span>目標 360 分，撞木頭 5 次就失敗</span></p>
           <button id="beginRiver" class="primary">開始第三關</button>
         </div>
-        <button class="back">回首頁</button>
       </section>
       <section id="hud" hidden>
         <div class="stats">
@@ -136,7 +137,7 @@
             分，碰漩渦扣 30 分<br />漩渦只能往左右閃開
           </p>
           <button id="resume" class="primary">繼續玩</button>
-          <button class="back">回首頁</button>
+          <button class="back">回地圖</button>
         </div>
       </section>
       <section id="end" class="overlay" hidden aria-live="polite">
@@ -159,7 +160,7 @@
           <button id="nextLevel" class="primary" hidden>前往第二關</button>
           <div id="endActions">
             <button id="again" class="primary">再玩一次</button>
-            <button class="back">回首頁</button>
+            <button class="back">回地圖</button>
           </div>
         </div>
       </section>
