@@ -1,7 +1,7 @@
 'use strict';
 const extraTours = [
   ['風之森林','看風向，提前游到星星落點','接星、躲雨雲，累積 520 分','葉子往哪飄，星星就往哪偏。\n白色光圈星先落水，再到藍圈接。\n收集 3 顆藍星，得分翻倍 5 秒。','雙倍加分'],
-  ['鏡光湖','跟著箭頭滑，看到勾勾就停','接 3 顆綠圈星，合計 320 分','普通星由紅圍巾接。\n跟著箭頭滑，讓夥伴接綠圈星。\n白圈星會彈起，紅圍巾到藍圈接。','綠圈星'],
+  ['鏡光湖','紅圍巾接金星、藍星\n反向滑，讓綠圍巾接綠圈星','合計 320 分 ＋ 接到 3 顆綠圈星','紅圍巾接金星、藍星，白圈星可彈跳。\n綠圈星跟箭頭反向滑，讓綠圍巾接。\n看到 ✓ 就停住，接到才得分，另加 15 分。','綠圈星'],
   ['彩虹飛瀑','迎向發光的木頭，上滑摘星','摘 2 顆彩虹星，達 480 分','彩虹木靠近時，上滑或按跳躍。\n在空中摘星，每顆另加 50 分。\n撞木 5 次失敗，漩渦只能閃開。','彩虹星']
 ];
 function expansionLimit(){return !passes.has(4)?4:!passes.has(5)?5:6}
@@ -24,9 +24,12 @@ function extraHint(){
    const count=game.special>=3?'綠圈星 ✓':'綠圈星 '+game.special+' / 3';
    if(target!==null){
      const dx=target-game.x;
-     return count+'　'+(Math.abs(dx)<58?'對準了，停一下':dx<0?'← 往左滑':'往右滑 →');
+     return count+'　綠圍巾接｜'+(Math.abs(dx)<58?'對準了，停住':dx<0?'← 往左滑':'往右滑 →');
    }
-   return count+'　'+(t<5?'紅圍巾接普通星':game.drops.some(d=>d.arc!==undefined&&!d.resolved)?'到藍圈接彈跳星':'接星星拚連擊');
+   const next=game.drops.find(d=>!d.resolved);
+   if(!next)return count+'　兩隻一起累積分數';
+   const kind=next.variants[0].kind;
+   return count+'　紅圍巾接｜'+(next.arc!==undefined?'去藍圈等':kind==='blue'?'滑向藍星':kind==='ring'?'滑向白圈星':'滑向金星');
  }
  byId('logHits').textContent=game.logHits+' / 5';
  byId('wood').classList.toggle('danger',game.logHits===4);

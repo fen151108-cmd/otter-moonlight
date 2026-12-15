@@ -1017,3 +1017,5 @@ h1 span:last-child {
 #lake:is([data-level="4"],[data-level="5"],[data-level="6"]) #hud{background:linear-gradient(#041831aa,transparent 25%)}
 #lake:is([data-level="4"],[data-level="5"],[data-level="6"]) #swipe{text-shadow:0 2px 4px #001626,0 0 12px #00132e}
 @media(max-height:520px){#home .dock{bottom:12%;gap:1.15cqh}#home #hero{bottom:38%;width:26cqh}#home .guide{display:none}#addon .dock{bottom:13%}#addon .guide{font-size:3cqh}}
+#lake[data-level="5"] #how{white-space:pre-line;font-size:min(4.5cqw,3cqh)}
+#lake[data-level="5"] #swipe{font-size:min(4.35cqw,3.5cqh);white-space:nowrap}

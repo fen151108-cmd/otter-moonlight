@@ -516,6 +516,7 @@ function spawn() {
 function resolve(drop, item) {
   drop.resolved = true;
   drop.remove = Boolean(item);
+  const beforeScore = game.score;
   const hitCloud = item?.kind === 'cloud';
   if (!item && drop.variants[0].kind === 'cloud') return;
   let label = '';
@@ -563,8 +564,12 @@ function resolve(drop, item) {
       notes([[523, 587, 659, 784, 880, 1047][Math.min(game.combo - 1, 5)], 1319], 0.18);
     }
   }
+  if (level === 5 && item && !hitCloud) {
+    label = (item.partner ? '綠圍巾 +' : '紅圍巾 +') + (game.score - beforeScore);
+  }
   if (label || item)
     game.effects.push({
+      partner: Boolean(item?.partner),
       x: item?.x ?? game.x,
       rise: lift(),
       good: item && !hitCloud,
@@ -669,7 +674,7 @@ function step(dt) {
   }
   game.drops = game.drops.filter((drop) => !drop.remove && drop.progress < 1.65);
   for (const effect of game.effects) effect.age += dt;
-  game.effects = game.effects.filter((effect) => effect.age < 0.65);
+  game.effects = game.effects.filter((effect) => effect.age < (level === 5 ? 0.9 : 0.65));
 }
 function advance(now) {
   let delta = Math.min(Math.max(0, now - game.last) / 1000, duration - game.elapsed);
@@ -892,7 +897,7 @@ function draw(time) {
     ctx.globalAlpha = 1;
   }
   for (const effect of game.effects) {
-    const t = effect.age / 0.65;
+    const t = effect.age / (level === 5 ? 0.9 : 0.65);
     ctx.save();
     ctx.translate(0, -(effect.rise || 0));
     ctx.globalAlpha = Math.min(1, 2 - t * 2);
@@ -913,7 +918,12 @@ function draw(time) {
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#142043';
     ctx.fillStyle = color;
-    const x = clamp(effect.x, 56, width - 56);
+    if (level === 5 && effect.good) {
+      ctx.font = '900 20px Round, sans-serif';
+      ctx.fillStyle = effect.partner ? '#aaffd9' : '#ffcfb9';
+    }
+    const margin = level === 5 ? 72 : 56;
+    const x = clamp(effect.x, margin, width - margin);
     ctx.strokeText(effect.label, x, catchLine - 33 - 55 * t);
     ctx.fillText(effect.label, x, catchLine - 33 - 55 * t);
     if (effect.relay) {
