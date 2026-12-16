@@ -8,11 +8,12 @@ const tideStages=[
  rules:'星星落到粉紅貝殼，會彈向另一側。\n沿著虛線，提前游到亮圈下等。\n接住彈星另加 20 分，直落星照常算。'},
  {name:'交錯海流',how:'看亮圈落點，別急著換邊',goal:'28 組接對 22 顆，累積 820 分',metric:'圈星',quota:22,score:820,unit:'顆圈星',
  rules:'兩星交錯，游到水面的亮圈等。\n連續同岸也會換落點，後段會加速！\n接對另加 20 分，另一顆只算基本分。'},
- {name:'浪尖競速',how:'跟浪蓄滿金色能量條，再衝向旗子',goal:'衝線 7 次，累積 720 分',metric:'衝線',quota:7,score:720,unit:'次衝線',
- rules:'跟住浪尖，讓能量條蓄滿。\n看到旗子再衝，後半可能要折返！\n倒數圈縮到底時站在旗下，加 60 分。'}
+ {name:'浪尖競速',how:'跟著浪花游，看到旗子就去碰',goal:'8 趟衝線 6 次，累積 620 分',metric:'衝線',quota:6,score:620,unit:'次衝線',
+ rules:'跟著浪花游，累積一秒就能蓄滿。\n旗子出現後，碰到就加 80 分！\n後半有兩趟折返，記得看旗子。'}
 ];
 const tideGame=(()=>{
  const foam='#acfff4',sun='#ffeb86',rose='#ff99aa';
+ const waveReach=54,flagAt=1.78,chargeUntil=2.24;
  const current=()=>game.tide.rounds.find(r=>r.start<=game.elapsed&&game.elapsed<r.start+3.55);
  const first=()=>game.drops.find(d=>!d.resolved);
  function setup(){
@@ -53,10 +54,10 @@ const tideGame=(()=>{
        r.charge=0;
        // The first four runs cross the bay. After that the flag can call you back.
        if(i>=4&&turns.splice(Math.floor(Math.random()*turns.length),1)[0])r.end=from;
-       r.finish=i<4?2.98:2.78;
+       r.finish=3.15;
      }
      rounds.push(r);
-     add(start+1.92,level===17?order[2]:level===20?195:end,i%2===0,level===16?{treasure:r}:{});
+     add(start+(level===20?flagAt:1.92),level===17?order[2]:level===20?195:end,i%2===0,level===16?{treasure:r}:{});
      add(start+2.94,level===20?r.end:195,i%2===1);
      if(i<7)add(start+3.79,level===20?starts[i+1]:from,false);
    }
@@ -98,17 +99,18 @@ const tideGame=(()=>{
      const dt=u-(r.lastTime??u);
      r.lastTime=u;
      // Follow the crest into midstream before the flag reveals the finish bank.
-     const p=clamp((u-.25)/1.65,0,1);
+     const p=clamp((u-.25)/(flagAt-.25),0,1);
      r.x=r.from+(195-r.from)*p;
-     if(u<2.14&&near(r.x))r.charge=Math.min(1,r.charge+dt/1.28);
-     if(!r.ready&&u>=1.9&&r.charge>=1){
-       r.ready=true;notes([660,880,1175],.14);
+     if(!r.ready&&u<chargeUntil&&Math.abs(game.x-r.x)<waveReach)r.charge=Math.min(1,r.charge+dt);
+     if(!r.ready&&u>=flagAt&&r.charge>=1){
+       r.ready=true;r.litAt=u;notes([660,880,1175],.14);
      }
-     if(r.ready)r.x=195+(r.end-195)*clamp((u-1.9)/(r.finish-1.9),0,1);
-     if(u>=r.finish){
+     if(r.ready)r.x=195+(r.end-195)*clamp((u-r.litAt)/(r.finish-r.litAt),0,1);
+     if(r.ready&&Math.abs(game.x-r.end)<waveReach){
+       r.done=true;win(r.end,80,'衝線');
+     }else if(u>=r.finish){
        r.done=true;
-       if(r.ready&&near(r.end))win(r.end,60,'衝線');
-       else game.effects.push({x:game.x,label:r.ready?'沒趕上':'蓄力不足',age:0,tint:rose});
+       game.effects.push({x:game.x,label:r.ready?'沒趕上':'蓄力不足',age:0,tint:rose});
      }
    }
  }
@@ -122,8 +124,8 @@ const tideGame=(()=>{
      if(level===20){
        const dx=(r.ready?r.end:r.x)-game.x;
        const dir=dx<0?'← 左':'右 →';
-       tip=r.ready?(Math.abs(dx)<40?'停住等衝線':'衝向旗子 '+dir):
-         u>=2.14?'蓄力不足':Math.abs(dx)>=40?'追浪 '+dir:r.charge>=1?'等旗子出現':'跟著浪尖游';
+       tip=r.ready?'碰旗子 '+dir:
+         r.charge>=1?'在中央等旗子':u>=chargeUntil?'下趟再試':Math.abs(dx)>=waveReach?'追浪 '+dir:'跟著浪尖游';
      }
    }
    if(d?.shell)tip='在虛線終點接星';
@@ -225,7 +227,7 @@ const tideGame=(()=>{
    if(level===20){
      if(r.ready){
        flag(r.end,y);
-       ctx.beginPath();ctx.arc(r.end,y-21,32,-Math.PI/2,Math.PI*2*(r.finish-u)/(r.finish-1.9)-Math.PI/2);
+       ctx.beginPath();ctx.arc(r.end,y-21,32,-Math.PI/2,Math.PI*2*(r.finish-u)/(r.finish-r.litAt)-Math.PI/2);
        ctx.lineWidth=4;ctx.strokeStyle=sun;ctx.stroke();
      }else{
        ctx.fillStyle='#06294b';ctx.fillRect(r.x-37,y+12,74,10);
