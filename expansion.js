@@ -1,7 +1,7 @@
 'use strict';
 const extraTours = [
   ['風之森林','看風向，提前游到星星落點','接星、躲雨雲，累積 520 分','葉子往哪飄，星星就往哪偏。\n白色光圈星先落水，再到藍圈接。\n收集 3 顆藍星，得分翻倍 5 秒。','雙倍加分'],
-  ['鏡光湖','紅圍巾接金星、藍星\n反向滑，讓綠圍巾接綠圈星','合計 320 分 ＋ 接到 3 顆綠圈星','紅圍巾接金星、藍星，白圈星可彈跳。\n綠圈星跟箭頭反向滑，讓綠圍巾接。\n看到 ✓ 就停住，接到才得分，另加 15 分。','綠圈星'],
+  ['鏡光湖','紅圍巾接金星、藍星\n照箭頭滑，綠圍巾反向接綠圈星','合計 320 分 ＋ 接到 3 顆綠圈星','紅圍巾接金星、藍星，白圈星可彈跳。\n箭頭指手指方向，紅跟手，綠反向。\n看到 ✓ 就停住，接到才得分，另加 15 分。','綠圈星'],
   ['彩虹飛瀑','迎向發光的木頭，上滑摘星','摘 2 顆彩虹星，達 480 分','彩虹木靠近時，上滑或按跳躍。\n在空中摘星，每顆另加 50 分。\n撞木 5 次失敗，漩渦只能閃開。','彩虹星'],
   ['睡蓮池','左右滑過粉紅睡蓮，一排全收再加分','開 9 朵花，累積 400 分','滑過粉紅花苞，一朵 15 分。\n一排三朵全開，另加 30 分。\n花苞消失前，也別漏接空中的星星！','睡蓮'],
   ['鯨魚灣','游進泡泡圈，等水柱把你噴上去','搭 3 次水柱，累積 360 分','泡泡變大時，留在亮圈裡。\n水柱升起，自動摘星加 50 分。\n兩次噴水之間，接星星拚連擊。','水柱'],
@@ -28,7 +28,7 @@ function extraHint(){
    const count=game.special>=3?'綠圈星 ✓':'綠圈星 '+game.special+' / 3';
    if(target!==null){
      const dx=target-game.x;
-     return count+'　綠圍巾接｜'+(Math.abs(dx)<58?'對準了，停住':dx<0?'← 往左滑':'往右滑 →');
+     return count+'　'+(Math.abs(dx)<58?'對準了，停住':dx<0?'← 手指往左滑':'手指往右滑 →')+'｜綠圍巾接';
    }
    const next=game.drops.find(d=>!d.resolved);
    if(!next)return count+'　兩隻一起累積分數';
@@ -169,22 +169,6 @@ function drawExtraPlay(time){
   ctx.save();ctx.globalAlpha=.75;ctx.setLineDash([3,7]);ctx.strokeStyle='#a7ffec';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(game.x,y);ctx.lineTo(p,y);ctx.stroke();ctx.restore();
   const close=Math.abs(game.x-p)<72;
   sprite(friend,p,y-(close?playerSize*.62:0)+Math.sin(time*3)*3,playerSize*.9);
-  const target=mirrorTarget();
-  if(target!==null){
-   const delta=target-game.x, aligned=Math.abs(delta)<58;
-   const pos=clamp(target,49,341),base=height*.91+clamp((height-700)*.07,-7,9);
-   ctx.save();ctx.translate(pos,base);ctx.lineCap='round';ctx.lineJoin='round';
-   ctx.fillStyle='#082e32eb';ctx.strokeStyle='#95ffc5';ctx.lineWidth=2;
-   ctx.beginPath();ctx.roundRect(-34,-14,68,28,14);ctx.fill();ctx.stroke();
-   ctx.strokeStyle='#aaffd9';ctx.lineWidth=3.4;
-   ctx.beginPath();
-   if(aligned){ctx.moveTo(-9,0);ctx.lineTo(-3,6);ctx.lineTo(9,-6)}
-   else{
-    const dir=Math.sign(delta);ctx.scale(dir,1);
-    ctx.moveTo(-15,0);ctx.lineTo(15,0);ctx.moveTo(7,-7);ctx.lineTo(15,0);ctx.lineTo(7,7)
-   }
-   ctx.stroke();ctx.restore();
-  }
  }else{
    for(const h of game.hazards)if(h.prize&&!h.taken&&!h.hit&&h.age>=-1.1&&h.age<.13){
     const p=1+h.age/1.1,y=height*.47+(catchLine+playerSize*.44-height*.47)*p;
@@ -193,4 +177,24 @@ function drawExtraPlay(time){
     rainbow(x,y-(.42+.58*p)*Math.min(136,height*.182),time);ctx.restore()
    }
  }
+}
+
+// Keep the swipe cue above missed stars and the otters.
+function drawMirrorCue(){
+  const target=mirrorTarget();
+  if(target!==null){
+   const delta=target-game.x, aligned=Math.abs(delta)<58;
+   const pos=clamp(target,49,341),base=height*.91+clamp((height-700)*.07,-7,9);
+   ctx.save();ctx.translate(pos,base);ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.fillStyle=aligned?'#082e32eb':'#631e2c';ctx.strokeStyle=aligned?'#95ffc5':'#ffbaa7';ctx.lineWidth=2;
+   ctx.beginPath();ctx.roundRect(-34,-14,68,28,14);ctx.fill();ctx.stroke();
+   ctx.strokeStyle=aligned?'#aaffd9':'#fff7df';ctx.lineWidth=3.4;
+   ctx.beginPath();
+   if(aligned){ctx.moveTo(-9,0);ctx.lineTo(-3,6);ctx.lineTo(9,-6)}
+   else{
+    const dir=Math.sign(delta);ctx.scale(dir,1);
+    ctx.moveTo(-15,0);ctx.lineTo(15,0);ctx.moveTo(7,-7);ctx.lineTo(15,0);ctx.lineTo(7,7)
+   }
+   ctx.stroke();ctx.restore();
+  }
 }

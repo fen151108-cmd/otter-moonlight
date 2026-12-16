@@ -94,6 +94,7 @@ let audio;
 let game;
 let pointer = null;
 let swipeY = 0;
+let gesture;
 const airTime = 0.66;
 const jumpInterval = 0.9;
 const logLimit = 5;
@@ -395,14 +396,32 @@ window.addEventListener('pagehide', pause);
 
 function steer(event) {
   const box = lake.getBoundingClientRect();
-  const x = clamp(((event.clientX - box.left) * width) / box.width, 47, width - 47);
+  const scale = width / box.width;
+  const x = (event.clientX - box.left) * scale;
   if (screen === 'intro') {
     if (!demo.manual || (event.type === 'pointerdown' && !['fall', 'arc'].includes(demo.phase)))
       resetDemo(true);
     demo.target = clamp(x, 70, 320);
     return;
   }
-  game.target = x;
+  // A tap selects a lane on release. A swipe can start anywhere without
+  // first pulling the otter toward the finger's initial position.
+  if (event.type === 'pointerdown') {
+    gesture = {lastX: x, startY: event.clientY, dragging: false};
+    game.target = game.x;
+    return;
+  }
+  const dx = x - gesture.lastX;
+  if (!gesture.dragging && Math.hypot(dx, (event.clientY - gesture.startY) * scale) < 6) {
+    if (event.type !== 'pointerup') return;
+    game.target = clamp(x, 47, width - 47);
+  } else {
+    gesture.dragging = true;
+    gesture.lastX = x;
+    // Cancel any remaining travel in the old direction on a reversal.
+    const from = dx * (game.target - game.x) < 0 ? game.x : game.target;
+    game.target = clamp(from + dx, 47, width - 47);
+  }
   game.moved = true;
 }
 lake.addEventListener('pointerdown', (event) => {
@@ -424,6 +443,11 @@ lake.addEventListener('pointermove', (event) => {
     }
   }
   steer(event);
+});
+lake.addEventListener('pointerup', (event) => {
+  if (event.pointerId !== pointer) return;
+  if (screen === 'playing') steer(event);
+  pointer = null;
 });
 lake.addEventListener('lostpointercapture', (event) => {
   if (event.pointerId === pointer) pointer = null;
@@ -962,7 +986,8 @@ function draw(time) {
     }
     ctx.globalAlpha = 1;
   }
-  if(level>10)activeEngine().foreground(time);
+  if(level===5)drawMirrorCue();
+  else if(level>10)activeEngine().foreground(time);
   else if(level>=7)festivalForeground(time);
   for (const effect of game.effects) {
     const t = effect.age / (level === 5 ? 0.9 : 0.65);
