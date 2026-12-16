@@ -14,9 +14,9 @@ const phases = [
   { start: 20, interval: 0.42, travel: 1.32, clouds: [2, 7, 13, 17], pairs: [4, 10, 15, 19] },
 ];
 const records = ['otter.lake.best', 'otter.lake.rebound.best', 'otter.lake.rapids.best'];
-const goals = [500, 450, 360, 520, 320, 480, 400, 360, 380, 450];
-const quotas = [0,0,0,0,3,2,9,3,10,2];
-const units = ['','','','','顆綠圈星','顆彩虹星','朵睡蓮','次水柱','顆音符','枚皇冠'];
+const goals = [610, 520, 760, 650, 550, 860, 850, 550, 730, 700];
+const quotas = [0,6,0,3,7,9,17,6,20,3];
+const units = ['','顆彈跳星','','顆彈跳星','顆綠圈星','顆彩虹星','朵睡蓮','次水柱','顆音符','枚皇冠'];
 // Append packs in river order. Existing saves always keep their original keys.
 const stagePacks = [
   { stages: coveStages, engine: coveGame, theme: 'cove' },
@@ -49,7 +49,9 @@ try {
   for(let i=1;i<=goals.length;i++)if(localStorage.getItem(saveRoot+'pass.'+i)==='yes')passes.add(i);
   if(!testing){
     ['otter.lake.best','otter.lake.rebound.best','otter.lake.rapids.best'].forEach((k,i)=>best[i]=Number(localStorage.getItem(k))||0);
-    if(localStorage.getItem('otter.lake.rebound.cleared.'+goals[1])==='yes')passes.add(2);
+    // Only the pre-river edition inferred passes from scores. New attempts need a real win.
+    if(best[0]>=500)passes.add(1);
+    if(localStorage.getItem('otter.lake.rebound.cleared.450')==='yes')passes.add(2);
   }
 } catch {}
 const friend = byId('friend');
@@ -331,7 +333,7 @@ function resume() {
 function finish() {
   const index = level - 1;
   const shortfall = Math.max(0, goals[index] - game.score);
-  const missing = level === 2 ? Math.max(0, 3 - game.rebounds) : Math.max(0, quotas[index]-game.special);
+  const missing = Math.max(0, quotas[index] - (level===2 || level===4 ? game.rebounds : game.special));
   const crashed = game.logHits >= logLimit;
   const won = !shortfall && !missing && !crashed;
   const advance = won && level < goals.length;
@@ -366,7 +368,7 @@ function finish() {
   byId('relayResult').hidden = game.relays === 0;
   byId('relayResult').textContent =
     '愛心接力 ' + game.relays + ' 次　+' + game.relays * relayPoints + ' 分';
-  if(level>3)byId('extra').textContent=level===4?'+'+game.extra:game.special+' '+units[index][0];
+  if(level>3)byId('extra').textContent=level===4?game.rebounds+' 顆':game.special+' '+units[index][0];
   friend.hidden = !won || ![2,3,6,10].includes(level);
   byId('portrait').hidden = won && level === 2;
   byId('end').classList.toggle('canAdvance', advance);
@@ -503,7 +505,7 @@ function updateHud() {
     else if (game.revealAt !== null && game.elapsed - game.revealAt < 2.5)
       hint = '三盞燈亮了！愛心接力開始';
     else if (boost) hint = '月光下接彈跳星，得 4 倍分';
-    else if (game.rebounds < 3) hint = '彈跳星　' + game.rebounds + ' / 3';
+    else if (game.rebounds < quotas[1]) hint = '彈跳星　' + game.rebounds + ' / ' + quotas[1];
     else hint = '愛心接力　' + game.relays + ' 次';
   } else if (level === 3) {
     const tally = game.logHits + ' / ' + logLimit;
@@ -738,6 +740,8 @@ function step(dt) {
     const distance = ((curve && drop.progress<1 ? curve[1] : drop.progress) - 1) * (catchLine - dropStart()) + lift();
     for (const item of drop.variants) {
       item.x = curve ? drop.shell+item.drift*curve[0] : item.end - item.drift * (level===4?windOffset(drop.progress):Math.max(0, 1 - drop.progress));
+      // Green rings must be held briefly, not brushed on a full-screen sweep.
+      if (item.partner) item.aligned = Math.abs(width-game.x-item.x)<58 ? (item.aligned||0)+dt : 0;
       if (item.kind === 'cloud' && item.drift)
         item.x += 19 * Math.sin(2 * Math.PI * Math.min(1, drop.progress));
     }
@@ -754,7 +758,8 @@ function step(dt) {
     let closest = Infinity;
     for (const item of drop.variants) {
       const dx = Math.abs((item.partner ? width-game.x : game.x) - item.x);
-      const reach = level===5 ? (item.partner ? 70 : 60) : playerSize * (item.kind === 'cloud' ? 0.34 : 0.49);
+      if (item.partner && item.aligned < .16) continue;
+      const reach = level===5 ? (item.partner ? 58 : 60) : playerSize * (item.kind === 'cloud' ? 0.34 : 0.49);
       if (dx < closest && dx < reach) {
         nearest = item;
         closest = dx;

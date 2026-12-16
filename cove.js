@@ -1,15 +1,15 @@
 'use strict';
 // Coral Cove: each activity runs on the round's clock, including during low frame rates.
 const coveStages=[
-  {name:'珍珠貝灘',how:'游到亮貝殼上，停一下取珍珠',goal:'拿 4 顆珍珠，累積 380 分',metric:'珍珠',score:380,quota:4,unit:'顆珍珠',
+  {name:'珍珠貝灘',how:'游到亮貝殼上，停一下取珍珠',goal:'拿 6 顆珍珠，累積 580 分',metric:'珍珠',score:580,quota:6,unit:'顆珍珠',
    rules:'三個貝殼，只有發亮的藏著珍珠。\n停在亮殼上，等光圈繞滿就加 40 分。\n拿完珍珠，趕快去接落下的星星！'},
-  {name:'海龜接力',how:'先接粉紅圈星，再滑向海龜',goal:'送星 3 次，累積 390 分',metric:'送星',score:390,quota:3,unit:'次送星',
-   rules:'接到粉紅圈星，小水獺就會帶著愛心。\n趁海龜還沒潛水，游到牠身邊。\n每送到一顆，另加 50 分。'},
-  {name:'珊瑚水門',how:'找出礁石缺口，留在箭頭下',goal:'穿過 5 道水門，累積 420 分',metric:'穿越',score:420,quota:5,unit:'道水門',
-   rules:'看青色箭頭，提前游到缺口。\n等整排珊瑚通過，再追下一顆星。\n過門加 35 分，撞上珊瑚會斷連擊。'},
-  {name:'飛魚逐浪',how:'跟著飛魚滑，讓光圈繞滿一圈',goal:'跟游 3 次，累積 390 分',metric:'跟游',score:390,quota:3,unit:'次跟游',
+  {name:'海龜接力',how:'先接粉紅圈星，再滑向海龜',goal:'送星 6 次，累積 650 分',metric:'送星',score:650,quota:6,unit:'次送星',
+   rules:'接到粉紅圈星，小水獺就會帶著愛心。\n先送到海龜身邊，再去接藍星。\n每送到一顆，另加 50 分。'},
+  {name:'珊瑚水門',how:'找出礁石缺口，留在箭頭下',goal:'穿過 6 道水門，累積 560 分',metric:'穿越',score:560,quota:6,unit:'道水門',
+   rules:'看青色箭頭，提前游到缺口。\n先過門，再換位接下一顆藍星。\n過門加 35 分，撞上珊瑚會斷連擊。'},
+  {name:'飛魚逐浪',how:'跟著飛魚滑，讓光圈繞滿一圈',goal:'跟游 6 次，累積 680 分',metric:'跟游',score:680,quota:6,unit:'次跟游',
    rules:'跟著飛魚下方的光圈左右滑。\n跟上累計 1.2 秒，這趟就加 55 分。\n跟丟可追回，魚躍出水面也別停！'},
-  {name:'雙燈港',how:'看燈塔顏色，接同色的那顆星',goal:'配對 11 顆星，累積 430 分',metric:'配對',score:430,quota:11,unit:'顆同色星',
+  {name:'雙燈港',how:'看燈塔顏色，接同色的那顆星',goal:'配對 20 顆星，累積 800 分',metric:'配對',score:800,quota:20,unit:'顆同色星',
    rules:'燈塔亮金色接金星，亮藍色接藍星。\n配對成功另加 15 分，連對三次再加 30 分。\n選另一顆也有基本分，但配對中斷。'}
 ];
 
@@ -42,12 +42,12 @@ const coveGame=(()=>{
       }else if(level===12){
         Object.assign(e,{start:beat+.08,end:beat+3.58,x:laneX(across)});
         add(beat+1.91,lane,'gold',{cargo:e});
-        add(beat+3.14,across,'blue');
+        add(beat+3.14,i%2?lane:across,'blue');
         add(beat+4.16,side(i%2?2:0),'gold');
       }else if(level===13){
         Object.assign(e,{start:beat+.78,end:beat+3.37,at:beat+2.85});
         add(beat+1.88,across,'gold');
-        add(beat+2.85,lane,'blue');
+        add(beat+3.39,across,'blue');
         add(beat+3.9,chooseLane(n=>n!==lane&&Math.abs(n-lane)<=2),'gold');
       }else{
         const dir=side(i%2?0:4)===0?1:-1;

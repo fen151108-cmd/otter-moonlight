@@ -1,15 +1,15 @@
 'use strict';
 const skyStages=[
- {name:'追雲影',how:'跟著雲影游，填滿金線',goal:'追上 5 朵雲，累積 480 分',metric:'追雲',quota:5,score:480,unit:'朵雲',
+ {name:'追雲影',how:'跟著雲影游，填滿金線',goal:'追上 6 朵雲，累積 560 分',metric:'追雲',quota:6,score:560,unit:'朵雲',
  rules:'貼著水面上的紫色雲影游。\n跟得越久，金線就越長。\n填滿一次加 55 分，再接落下的星！'},
- {name:'彈簧雲',how:'踩亮雲起跳，空中換到第二朵',goal:'連跳 5 次，累積 480 分',metric:'連跳',quota:5,score:480,unit:'次連跳',
+ {name:'彈簧雲',how:'踩亮雲起跳，空中換到第二朵',goal:'連跳 7 次，累積 590 分',metric:'連跳',quota:7,score:590,unit:'次連跳',
  rules:'游到金色雲上，水獺會自己跳。\n趁還沒落水，滑向下一朵金雲。\n落在第二朵再彈起，加 60 分！'},
- {name:'沉睡雲鈴',how:'壓低雲朵，變金就離開',goal:'敲響 5 次，累積 500 分',metric:'響鈴',quota:5,score:500,unit:'次響鈴',
+ {name:'沉睡雲鈴',how:'壓低雲朵，變金就離開',goal:'敲響 7 次，累積 630 分',metric:'響鈴',quota:7,score:630,unit:'次響鈴',
  rules:'停在鈴鐺下，讓雲慢慢下沉。\n鈴鐺變金，快游開讓它彈回去！\n響一次加 60 分，沉太深就錯過了。'},
- {name:'厚薄雲橋',how:'厚雲先站穩，薄雲等星靠近',goal:'接住 9 顆橋星，累積 540 分',metric:'橋星',quota:9,score:540,unit:'顆橋星',
+ {name:'厚薄雲橋',how:'厚雲先站穩，薄雲等星靠近',goal:'接住 13 顆橋星，累積 610 分',metric:'橋星',quota:13,score:610,unit:'顆橋星',
  rules:'雙層厚雲要先站滿半秒。\n單層薄雲會散，等金圈亮再上去。\n雲還亮著時接星，另加 30 分！'},
- {name:'雲端折返',how:'踩一座雲橋，碰旗後走另一座',goal:'折返 5 次，累積 550 分',metric:'折返',quota:5,score:550,unit:'次折返',
- rules:'左右選一朵雲，踩過就會散開。\n回中央碰旗，再去踩剩下的雲。\n一趟加 65 分，別忘了接星！'}
+ {name:'雲端折返',how:'踩雲後在中央停穩，再去另一側',goal:'折返 7 次，累積 650 分',metric:'折返',quota:7,score:650,unit:'次折返',
+ rules:'左右選一朵雲，踩過就會散開。\n在中央等能量條蓄滿，再踩另一朵雲。\n一趟加 65 分，別忘了接星！'}
 ];
 const skyGame=(()=>{
  const gold='#ffdf69',ice='#e4fdff',ink='#392861';
@@ -78,8 +78,10 @@ const skyGame=(()=>{
    }else{
      if(!r.phase&&(near(r.a)||near(r.b))){
        r.left=near(r.a)?r.b:r.a;r.phase=1;notes([659],.11);
-     }else if(r.phase===1&&near(195)){r.phase=2;notes([880],.11)}
-     else if(r.phase===2&&near(r.left))complete(r,65);
+     }else if(r.phase===1){
+       r.load=near(195)?r.load+dt:0;
+       if(r.load>=.32){r.phase=2;notes([880],.11)}
+     }else if(r.phase===2&&near(r.left))complete(r,65);
    }
  }
  function hint(){
@@ -89,7 +91,7 @@ const skyGame=(()=>{
      '跟緊紫色雲影',r.phase?'落到另一朵雲':'踩金雲起跳',
      r.load>=.68?'快離開鈴鐺！':'停在鈴鐺下',
      r.thin?(r.ready?'快上薄雲':'先避開薄雲'):(r.ready?'站穩接星':'快站上厚雲'),
-     ['任選一朵雲','回中央碰旗','踩剩下的雲'][r.phase]
+     ['任選一朵雲',r.load?'等能量條蓄滿':'回中央停穩','踩剩下的雲'][r.phase]
    ][level-21];
    return s.metric+' '+(game.special>=s.quota?'✓':game.special+'/'+s.quota)+'　'+tip;
  }
@@ -141,6 +143,7 @@ const skyGame=(()=>{
      else if(r.ready){ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.beginPath();ctx.arc(r.a,catchLine,30,0,Math.PI*2);ctx.stroke()}
    }else{
      for(const x of [r.a,r.b])if(!r.phase||x===r.left)cloud(x,y,1,r.phase===1?ice:gold);
+     if(r.phase===1)meter(195,r.load/.32);
      ctx.fillStyle=ice;ctx.fillRect(193,y-54,4,57);ctx.fillStyle=r.phase===1?gold:'#b590ed';
      ctx.beginPath();ctx.moveTo(197,y-54);ctx.lineTo(227,y-44);ctx.lineTo(197,y-33);ctx.fill();
    }

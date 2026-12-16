@@ -1,6 +1,6 @@
 'use strict';
 // Each ten-second leg uses the same controls and scoring as its standalone stage.
-const legGoals=[3,1,3];
+const legGoals=[4,1,5];
 const laneX=n=>43+n*76;
 const tunes=[523,587,659,784,880];
 function currentLeg(){return level===10 ? Math.min(2,Math.floor(game.elapsed/10)) : level-7}
@@ -105,7 +105,7 @@ function festivalHint(){
   if(p===0)tip=game.beds.some(b=>b.at<=t&&t<b.until&&b.cells.some(c=>c.hit===null))?'滑過粉紅花苞':'接星星拚連擊';
   if(p===1)tip=jet?(Math.abs(jet.x-game.x)<59?'等水柱噴起':jet.x<game.x?'← 游進泡泡':'游進泡泡 →'):'接住星星';
   if(p===2)tip=game.hold?'停住半秒！':game.drops.find(d=>!d.resolved)?.variants[0].long?'長音接住別動':'接音符躲雨雲';
-  return (level===10?(game.special>=2?'皇冠 ✓　':'皇冠 '+game.special+'/2　'):'')+badge+'　'+tip;
+  return (level===10?(game.special>=quotas[9]?'皇冠 ✓　':'皇冠 '+game.special+'/'+quotas[9]+'　'):'')+badge+'　'+tip;
 }
 function lotus(x,y,bloom,s=1){
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);

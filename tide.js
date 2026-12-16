@@ -1,15 +1,15 @@
 'use strict';
 const tideStages=[
- {name:'潮間沙洲',how:'退潮踩沙洲，再接圈裡的星',goal:'尋寶 4 次，累積 400 分',metric:'尋寶',quota:4,score:400,unit:'次尋寶',
+ {name:'潮間沙洲',how:'退潮踩沙洲，再接圈裡的星',goal:'尋寶 6 次，累積 510 分',metric:'尋寶',quota:6,score:510,unit:'次尋寶',
  rules:'白浪退去，碰一下金色沙洲。\n趁星星還沒落下，游到光圈下。\n踩過沙洲再接圈星，另加 45 分。'},
- {name:'浮標接力',how:'照順序碰亮一、二、三號浮標',goal:'跑完 4 趟，累積 420 分',metric:'接力',quota:4,score:420,unit:'趟接力',
- rules:'先找一號，接著游向亮起的浮標。\n漲潮前碰完三個，一趟加 55 分。\n浮標換位置了！記得抬頭接星星。'},
- {name:'彈跳貝灣',how:'看貝殼把星彈往哪個光圈',goal:'接住 10 顆彈星，累積 440 分',metric:'彈星',quota:10,score:440,unit:'顆彈星',
+ {name:'浮標接力',how:'依序在三個浮標上停一下',goal:'跑完 6 趟，累積 620 分',metric:'接力',quota:6,score:620,unit:'趟接力',
+ rules:'依序停到光圈繞滿，再游向下一個。\n漲潮前碰完三個，一趟加 55 分。\n浮標換位置了！記得抬頭接星星。'},
+ {name:'彈跳貝灣',how:'看貝殼把星彈往哪個光圈',goal:'接住 13 顆彈星，累積 600 分',metric:'彈星',quota:13,score:600,unit:'顆彈星',
  rules:'星星落到粉紅貝殼，會彈向另一側。\n沿著虛線，提前游到亮圈下等。\n接住彈星另加 20 分，直落星照常算。'},
- {name:'交錯海流',how:'看亮圈落點，別急著換邊',goal:'28 組接對 21 顆，累積 650 分',metric:'圈星',quota:21,score:650,unit:'顆圈星',
+ {name:'交錯海流',how:'看亮圈落點，別急著換邊',goal:'28 組接對 22 顆，累積 820 分',metric:'圈星',quota:22,score:820,unit:'顆圈星',
  rules:'兩星交錯，游到水面的亮圈等。\n連續同岸也會換落點，後段會加速！\n接對另加 20 分，另一顆只算基本分。'},
- {name:'浪尖競速',how:'追上浪尖，在旗子下衝線',goal:'衝線 5 次，累積 480 分',metric:'衝線',quota:5,score:480,unit:'次衝線',
- rules:'先碰白色浪尖，讓浪花變金色。\n趁浪還沒到旗子，游到旗下等它。\n人和金浪一起到，加 60 分！'}
+ {name:'浪尖競速',how:'跟浪蓄滿金色能量條，再衝向旗子',goal:'衝線 7 次，累積 720 分',metric:'衝線',quota:7,score:720,unit:'次衝線',
+ rules:'跟住浪尖，讓能量條蓄滿。\n看到旗子再衝，後半可能要折返！\n倒數圈縮到底時站在旗下，加 60 分。'}
 ];
 const tideGame=(()=>{
  const foam='#acfff4',sun='#ffeb86',rose='#ff99aa';
@@ -17,7 +17,9 @@ const tideGame=(()=>{
  const first=()=>game.drops.find(d=>!d.resolved);
  function setup(){
    const waves=[],rounds=[],flip=Math.random()<.5;
+   const turns=[true,true,false,false];
    const lane=n=>laneX(flip?4-n:n);
+   const starts=[0,4,1,3,4,0,3,1].map(lane);
    const add=(at,x,blue,extra={})=>waves.push({when:at-1.76,x,blue,...extra});
    if(level===19){
      // Each quartet is balanced, and blind alternation catches only half.
@@ -44,13 +46,19 @@ const tideGame=(()=>{
        add(1.9+i*1.24,rev?a:b,i%3===1,{shell:i%4===2?null:rev?b:a});
      }
    }else for(let i=0;i<8;i++){
-     const start=i*3.66,from=lane([0,4,1,3,4,0,3,1][i]),end=width-from;
+     const start=i*3.66,from=starts[i],end=width-from;
      const order=[[0,2,4],[4,0,2],[2,4,0],[4,2,0],[2,0,4],[0,4,2]][i%6].map(lane);
      const r={start,from,end,order,index:0,ready:false,done:false,x:from};
+     if(level===20){
+       r.charge=0;
+       // The first four runs cross the bay. After that the flag can call you back.
+       if(i>=4&&turns.splice(Math.floor(Math.random()*turns.length),1)[0])r.end=from;
+       r.finish=i<4?2.98:2.78;
+     }
      rounds.push(r);
-     add(start+1.92,level===17?order[2]:end,i%2===0,level===16?{treasure:r}:{});
-     add(start+2.94,level===20?end:195,i%2===1);
-     if(i<7)add(start+3.79,from,false);
+     add(start+1.92,level===17?order[2]:level===20?195:end,i%2===0,level===16?{treasure:r}:{});
+     add(start+2.94,level===20?r.end:195,i%2===1);
+     if(i<7)add(start+3.79,level===20?starts[i+1]:from,false);
    }
    game.tide={waves,rounds,get flow(){return first()?.flow}};game.next=waves[0].when;game.air=0;
  }
@@ -78,17 +86,29 @@ const tideGame=(()=>{
    if(level===16&&u>.62&&u<1.84&&!r.ready&&near(r.from)){
      r.ready=true;notes([660,880],.1);
    }
-   if(level===17&&near(r.order[r.index])){
+   if(level===17){
+     r.hold=near(r.order[r.index])?(r.hold||0)+u-(r.lastTime??u):0;
+     r.lastTime=u;
+     if(r.hold<.16)return;
+     r.hold=0;
      notes([523,659,784].slice(r.index,r.index+1),.12);
      if(++r.index===3){r.done=true;win(game.x,55,'接力')}
    }
    if(level===20){
-     r.x=r.from+(r.end-r.from)*clamp((u-.36)/2.28,0,1);
-     if(!r.ready&&u<1.87&&near(r.x)){r.ready=true;notes([660,880],.12)}
-     if(u>=2.64){
+     const dt=u-(r.lastTime??u);
+     r.lastTime=u;
+     // Follow the crest into midstream before the flag reveals the finish bank.
+     const p=clamp((u-.25)/1.65,0,1);
+     r.x=r.from+(195-r.from)*p;
+     if(u<2.14&&near(r.x))r.charge=Math.min(1,r.charge+dt/1.28);
+     if(!r.ready&&u>=1.9&&r.charge>=1){
+       r.ready=true;notes([660,880,1175],.14);
+     }
+     if(r.ready)r.x=195+(r.end-195)*clamp((u-1.9)/(r.finish-1.9),0,1);
+     if(u>=r.finish){
        r.done=true;
        if(r.ready&&near(r.end))win(r.end,60,'衝線');
-       else game.effects.push({x:game.x,label:r.ready?'沒趕上':'先碰浪尖',age:0,tint:rose});
+       else game.effects.push({x:game.x,label:r.ready?'沒趕上':'蓄力不足',age:0,tint:rose});
      }
    }
  }
@@ -98,8 +118,13 @@ const tideGame=(()=>{
    if(r&&!r.done){
      const u=game.elapsed-r.start;
      if(level===16&&u<2.1)tip=r.ready?'快接圈星':u<.62?'等白浪退去':'碰金色沙洲';
-     if(level===17)tip='碰 '+(r.index+1)+' 號浮標';
-     if(level===20)tip=r.ready?(Math.abs(game.x-r.end)<40?'等浪衝線':'游到旗下'):u<1.87?'先碰白浪尖':'下趟先碰浪尖';
+     if(level===17)tip=r.hold?'停住等亮圈':'去 '+(r.index+1)+' 號浮標';
+     if(level===20){
+       const dx=(r.ready?r.end:r.x)-game.x;
+       const dir=dx<0?'← 左':'右 →';
+       tip=r.ready?(Math.abs(dx)<40?'停住等衝線':'衝向旗子 '+dir):
+         u>=2.14?'蓄力不足':Math.abs(dx)>=40?'追浪 '+dir:r.charge>=1?'等旗子出現':'跟著浪尖游';
+     }
    }
    if(d?.shell)tip='在虛線終點接星';
    if(d?.cross){
@@ -190,8 +215,24 @@ const tideGame=(()=>{
      const d=game.drops.find(d=>d.treasure===r&&!d.resolved);
      if(d)loop(r.end,dropStart()+(catchLine-dropStart())*d.progress,r.ready?sun:foam,31);
    }
-   if(level===17)r.order.forEach((x,i)=>{if(i>=r.index)buoy(x,y,i+1,i===r.index)});
-   if(level===20){flag(r.end,y);surf(r.x,y,r.ready?sun:'white')}
+   if(level===17){
+     r.order.forEach((x,i)=>{if(i>=r.index)buoy(x,y,i+1,i===r.index)});
+     if(r.hold){
+       ctx.beginPath();ctx.arc(r.order[r.index],y,25,-Math.PI/2,Math.PI*2*r.hold/.16-Math.PI/2);
+       ctx.strokeStyle=sun;ctx.lineWidth=4;ctx.stroke();
+     }
+   }
+   if(level===20){
+     if(r.ready){
+       flag(r.end,y);
+       ctx.beginPath();ctx.arc(r.end,y-21,32,-Math.PI/2,Math.PI*2*(r.finish-u)/(r.finish-1.9)-Math.PI/2);
+       ctx.lineWidth=4;ctx.strokeStyle=sun;ctx.stroke();
+     }else{
+       ctx.fillStyle='#06294b';ctx.fillRect(r.x-37,y+12,74,10);
+       ctx.fillStyle=sun;ctx.fillRect(r.x-35,y+14,70*r.charge,6);
+     }
+     surf(r.x,y,r.charge>=1?sun:'white');
+   }
    ctx.restore();
  }
  return {setup,spawn,tick,hint,intro,backdrop,foreground,catchItem,path};
