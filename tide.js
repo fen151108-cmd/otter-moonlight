@@ -6,8 +6,8 @@ const tideStages=[
  rules:'先找一號，接著游向亮起的浮標。\n漲潮前碰完三個，一趟加 55 分。\n浮標換位置了！記得抬頭接星星。'},
  {name:'彈跳貝灣',how:'看貝殼把星彈往哪個光圈',goal:'接住 10 顆彈星，累積 440 分',metric:'彈星',quota:10,score:440,unit:'顆彈星',
  rules:'星星落到粉紅貝殼，會彈向另一側。\n沿著虛線，提前游到亮圈下等。\n接住彈星另加 20 分，直落星照常算。'},
- {name:'交錯海流',how:'兩顆星交錯，接亮圈那一顆',goal:'換流 10 次，累積 450 分',metric:'換流',quota:10,score:450,unit:'次換流',
- rules:'兩股海流會把星星送到對岸。\n接到圈星加 20 分，下次換另一股流。\n接錯仍有基本分，亮圈方向不變。'},
+ {name:'交錯海流',how:'看亮圈落點，別急著換邊',goal:'28 組接對 21 顆，累積 650 分',metric:'圈星',quota:21,score:650,unit:'顆圈星',
+ rules:'兩星交錯，游到水面的亮圈等。\n連續同岸也會換落點，後段會加速！\n接對另加 20 分，另一顆只算基本分。'},
  {name:'浪尖競速',how:'追上浪尖，在旗子下衝線',goal:'衝線 5 次，累積 480 分',metric:'衝線',quota:5,score:480,unit:'次衝線',
  rules:'先碰白色浪尖，讓浪花變金色。\n趁浪還沒到旗子，游到旗下等它。\n人和金浪一起到，加 60 分！'}
 ];
@@ -19,11 +19,29 @@ const tideGame=(()=>{
    const waves=[],rounds=[],flip=Math.random()<.5;
    const lane=n=>laneX(flip?4-n:n);
    const add=(at,x,blue,extra={})=>waves.push({when:at-1.76,x,blue,...extra});
-   if(level===18||level===19){
+   if(level===19){
+     // Each quartet is balanced, and blind alternation catches only half.
+     let at=1.9,previous;
+     for(let group=0;group<7;group++){
+       const patterns=['RLLR','LRRL','RRLL','LLRR'].filter(p=>p!==previous&&
+         !/RRR|LLL/.test((previous||'')+p));
+       const pattern=group===0?'RLLR':patterns[Math.floor(Math.random()*patterns.length)];
+       for(const side of pattern){
+         const i=waves.length,last=waves[i-1],flow=side==='R'?1:-1;
+         let left=laneX(Math.floor(Math.random()*2)),right=laneX(3+Math.floor(Math.random()*2));
+         if(last?.flow===flow){
+           if(flow>0)right=laneX(3)+laneX(4)-last.cross;
+           else left=laneX(0)+laneX(1)-last.x;
+         }
+         if(i)at+=i<8?1.2:i<18?1:.9;
+         add(at,left,Math.random()<.5,{cross:right,flow,fast:i>=18});
+       }
+       previous=pattern;
+     }
+   }else if(level===18){
      for(let i=0;i<23;i++){
        const a=lane(i%2),b=lane(4-(i%3===1?1:0)),rev=Math.random()<.5;
-       if(level===19)add(1.9+i*1.24,Math.min(a,b),rev,{cross:Math.max(a,b)});
-       else add(1.9+i*1.24,rev?a:b,i%3===1,{shell:i%4===2?null:rev?b:a});
+       add(1.9+i*1.24,rev?a:b,i%3===1,{shell:i%4===2?null:rev?b:a});
      }
    }else for(let i=0;i<8;i++){
      const start=i*3.66,from=lane([0,4,1,3,4,0,3,1][i]),end=width-from;
@@ -34,7 +52,7 @@ const tideGame=(()=>{
      add(start+2.94,level===20?end:195,i%2===1);
      if(i<7)add(start+3.79,from,false);
    }
-   game.tide={waves,rounds,flow:1};game.next=waves[0].when;game.air=0;
+   game.tide={waves,rounds,get flow(){return first()?.flow}};game.next=waves[0].when;game.air=0;
  }
  function spawn(){
    const w=game.tide.waves[game.count++];
@@ -49,8 +67,9 @@ const tideGame=(()=>{
  function catchItem(v,d){
    if(d.treasure?.ready)win(v.x,45,'寶藏');
    if(d.shell)win(v.x,20,'彈星');
-   if(d.cross&&Math.sign(v.drift)===game.tide.flow){
-     game.tide.flow*=-1;win(v.x,20,'換流');
+   if(d.cross){
+     if(Math.sign(v.drift)===d.flow)win(v.x,20,'圈星');
+     else game.effects.push({x:v.x,label:'沒接到圈',rise:72,age:0,tint:rose});
    }
  }
  function tick(){
@@ -83,7 +102,10 @@ const tideGame=(()=>{
      if(level===20)tip=r.ready?(Math.abs(game.x-r.end)<40?'等浪衝線':'游到旗下'):u<1.87?'先碰白浪尖':'下趟先碰浪尖';
    }
    if(d?.shell)tip='在虛線終點接星';
-   if(d?.cross)tip=game.tide.flow>0?'接游向右岸的星':'接游向左岸的星';
+   if(d?.cross){
+     const dx=(d.flow>0?d.cross:d.x)-game.x;
+     tip=(d.fast?'急流！':'')+(Math.abs(dx)<32?'對準了，停住':dx>0?'往右滑 →':'← 往左滑');
+   }
    return s.metric+' '+(game.special>=s.quota?'✓':game.special+'/'+s.quota)+'　'+tip;
  }
  function loop(x,y,c,rx=29,ry=rx){
@@ -149,7 +171,7 @@ const tideGame=(()=>{
      loop(v.end,catchLine,sun,35,12);
    }
    if(d?.cross){
-     const v=d.variants.find(a=>Math.sign(a.drift)===game.tide.flow);
+     const v=d.variants.find(a=>Math.sign(a.drift)===d.flow);
      loop(v.x,top+span*d.progress,foam,32);
      loop(v.end,catchLine,foam,35,11);
      for(let i=0;i<12;i++){
