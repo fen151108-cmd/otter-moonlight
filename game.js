@@ -22,6 +22,7 @@ const stagePacks = [
   { stages: coveStages, engine: coveGame, theme: 'cove' },
   { stages: tideStages, engine: tideGame, theme: 'tide' },
   { stages: skyStages, engine: skyGame, theme: 'sky' },
+  { stages: windStages, engine: windGame, theme: 'wind' },
 ];
 const extensions = stagePacks.flatMap(pack=>pack.stages.map(stage=>({...stage,pack})));
 function activeEngine(){return extensions[level-11].pack.engine}

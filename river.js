@@ -61,6 +61,7 @@ function drawRiverMap(time){
   if(reachPage===2){
     for(const [x,f] of [[47,.31],[342,.52],[58,.73]]){
       const y=height*f+Math.sin(time*2+x)*5;
+      if(f<.6){windGame.kite(x,y,time);continue}
       skyGame.cloud(x,y,1);
       star(x,y-29,13,time*.3);
     }
