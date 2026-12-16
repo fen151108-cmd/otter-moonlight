@@ -21,6 +21,7 @@ const units = ['','','','','顆綠圈星','顆彩虹星','朵睡蓮','次水柱'
 const stagePacks = [
   { stages: coveStages, engine: coveGame, theme: 'cove' },
   { stages: tideStages, engine: tideGame, theme: 'tide' },
+  { stages: skyStages, engine: skyGame, theme: 'sky' },
 ];
 const extensions = stagePacks.flatMap(pack=>pack.stages.map(stage=>({...stage,pack})));
 function activeEngine(){return extensions[level-11].pack.engine}
