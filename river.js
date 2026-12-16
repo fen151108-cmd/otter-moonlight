@@ -2,13 +2,20 @@
 // Coordinates shared by the river, the floating waypoints and their HTML hit areas.
 const riverX=[130,214,275,220,126,106,186,274,247,151];
 const riverY=i=>.864-i*.072;
+const reachCount=()=>Math.ceil(goals.length/10);
+let reachPage=0;
 function makeRiverMenu(){
+  reachPage=clamp((parseInt(params.get('reach'),10)||Math.ceil((testing?1:unlockedLevel())/10))-1,0,reachCount()-1);
+  byId('prevReach').onclick=()=>changeReach(-1);
+  byId('nextReach').onclick=()=>changeReach(1);
   const map=byId('mapStops');
   titles.forEach((name,i)=>{
     const b=document.createElement('button');
-    b.style.left=riverX[i]/width*100+'%';b.style.top=riverY(i)*100+'%';
+    const size=Math.min(10,titles.length-Math.floor(i/10)*10);
+    const pos=Math.round(i%10*9/Math.max(1,size-1));
+    b.style.left=riverX[pos]/width*100+'%';b.style.top=riverY(pos)*100+'%';
     b.id='stop'+(i+1);
-    b.className=riverX[i]>195?'west':'east';
+    b.className=riverX[pos]>195?'west':'east';
     const pin=document.createElement('b'),label=document.createElement('span');
     pin.textContent=i+1;label.textContent=name;b.append(pin,label);
     b.onclick=()=>show(entrances[i]);map.append(b);
@@ -16,27 +23,36 @@ function makeRiverMenu(){
   byId('toRiver').onclick=()=>show('river');
   byId('sail').onclick=()=>show(entrances[nextStop()-1]);
 }
+function changeReach(step){
+  reachPage=clamp(reachPage+step,0,reachCount()-1);
+  refreshRiver();
+}
 function nextStop(){
-  if(!testing)return unlockedLevel();
-  return stageNames.findIndex((_,i)=>!passes.has(i+1))+1||10;
+  const available=goals.map((_,i)=>i+1).filter(n=>canPlay(n)&&Math.floor((n-1)/10)===reachPage);
+  return available.find(n=>!passes.has(n)) || available[0] || unlockedLevel();
 }
 function refreshRiver(){
-  const target=nextStop();
-  for(let i=1;i<=10;i++){
+  const target=nextStop(),first=10*reachPage+1,last=Math.min(goals.length,first+9);
+  byId('prevReach').disabled=reachPage===0;
+  byId('nextReach').disabled=reachPage===reachCount()-1;
+  byId('reachRange').textContent=first+'–'+last+' 關';
+  lake.dataset.reach=String(reachPage);
+  for(let i=1;i<=goals.length;i++){
     const b=byId('stop'+i);
+    b.hidden=i<first||i>last;
     b.disabled=!canPlay(i);
     b.classList.toggle('cleared',passes.has(i));
     b.setAttribute('aria-current',String(i===target));
     b.setAttribute('aria-label',stageNames[i-1]+' '+titles[i-1]+(b.disabled?'，未解鎖':passes.has(i)?'，已過關':''));
   }
-  byId('trailStatus').textContent=testing?'試玩模式・自由選關':'已過關 '+passes.size+' / 10';
-  byId('sail').textContent=(passes.size===10?'再玩':passes.size===0?'出發・':'繼續・')+stageNames[target-1]+'  ›';
+  byId('trailStatus').textContent=testing?'試玩・自由選關':'已過關 '+passes.size+' / '+goals.length;
+  byId('sail').textContent=(target<first||target>last?'返回':passes.has(target)?'重玩':'開始')+stageNames[target-1]+' ›';
 }
 let riverCache;
 function drawRiverMap(time){
-  if(!riverCache||riverCache.width!==canvas.width||riverCache.height!==canvas.height){
+  if(!riverCache||riverCache.page!==reachPage||riverCache.width!==canvas.width||riverCache.height!==canvas.height){
     riverCache=document.createElement('canvas');
-    riverCache.width=canvas.width;riverCache.height=canvas.height;
+    riverCache.page=reachPage;riverCache.width=canvas.width;riverCache.height=canvas.height;
     const c=riverCache.getContext('2d');
     c.scale(canvas.width/width,canvas.width/width);
     paintShore(c);
@@ -64,7 +80,7 @@ function paintShore(c){
   function pool(x,y,rx,ry,color){
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
   }
-  c.fillStyle=grad(0,.27,['#081641','#224985','#6ecbd5','#278786']);c.fillRect(0,0,390,h);
+  c.fillStyle=grad(0,.27,reachPage===1?['#26184a','#834471','#f89479','#ffd490']:['#081641','#224985','#6ecbd5','#278786']);c.fillRect(0,0,390,h);
   for(let i=0;i<86;i++)pool(random()*390,random()*h*.19,random()*1.3,1,'#fffbd499');
   c.save();c.shadowColor='#fff79e';c.shadowBlur=24;pool(363,h*.127,13,13,'#ffe999');c.restore();
   pool(369,h*.121,12,12,'#264d85');
@@ -77,7 +93,7 @@ function paintShore(c){
     }
     c.lineTo(390,h);c.fill();
   }
-  c.fillStyle=grad(.18,1,['#13526a','#24685b','#115361','#093b52']);
+  c.fillStyle=grad(.18,1,reachPage===1?['#035d7d','#109998','#086180','#043555']:['#13526a','#24685b','#115361','#093b52']);
   c.beginPath();c.moveTo(0,h*.17);
   c.quadraticCurveTo(170,h*.265,390,h*.174);c.lineTo(390,h);c.lineTo(0,h);c.fill();
   for(let i=0;i<245;i++){
@@ -85,6 +101,21 @@ function paintShore(c){
     pool(x,y,7+random()*49,4+random()*12,['#4a9c662e','#113e5840','#539f8138'][i%3]);
   }
   function pine(x,y,s){
+    if(reachPage===1){
+      if(random()<.42){
+        pool(x,y,6*s,3*s,'#66debb6e');
+        pool(x+8,y-4,2*s,2*s,'#b1e9eb90');return;
+      }
+      c.save();c.translate(x,y);c.scale(s*.87,s*.87);
+      c.globalAlpha=.68+random()*.3;
+      pool(0,0,12,3,'#09365470');
+      c.strokeStyle=x%2<1?'#ffa388':'#ff707b';c.lineCap='round';c.lineWidth=4;
+      c.beginPath();c.moveTo(0,0);c.lineTo(-2,-19);c.lineTo(4,-28);
+      c.moveTo(-1,-7);c.quadraticCurveTo(-12,-9,-10,-19);
+      c.moveTo(-2,-13);c.quadraticCurveTo(11,-11,10,-21);c.stroke();
+      for(const [a,b] of [[4,-28],[-10,-19],[10,-21]])pool(a,b,2.5,2.5,'#ffdf9b');
+      c.restore();return;
+    }
     pool(x+4,y,10*s,3*s,'#072f4655');
     c.fillStyle='#553e40';c.fillRect(x-1.5*s,y-12*s,3*s,12*s);
     for(let n=0;n<3;n++){
@@ -124,7 +155,7 @@ function paintShore(c){
     pool(x,y,14,6,'#194961');pool(x-2,y-2,10,4,'#427581');
     if(i%3===0)pine(x,y,.54);
   }
-  for(let j=0;j<2;j++){
+  for(let j=0;j<2&&reachPage!==1;j++){
     const x=j?331:52,y=h*(j?.643:.39);
     c.save();c.translate(x,y);
     pool(0,6,28,8,'#123b4b');c.fillStyle='#a65e3e';c.fillRect(-15,-12,30,20);

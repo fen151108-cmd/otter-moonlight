@@ -8,15 +8,16 @@
       name="description"
       content="每關 30 秒，和小水獺一起接星星、點亮湖燈，越過峽谷再挑戰雙獺、睡蓮、水柱與星光樂祭！"
     />
-    <title>水獺撈星星｜十關大冒險</title>
+    <title>水獺撈星星｜沿河大冒險</title>
     <link rel="preload" href="assets/round.ttf?v=5" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="assets/night.webp" as="image" />
     <link rel="icon" type="image/webp" href="assets/otter.webp" />
-    <link rel="stylesheet" href="game.css?v=ten1" />
-    <script src="expansion.js?v=ten1" defer></script>
-    <script src="festival.js?v=ten1" defer></script>
-    <script src="river.js?v=ten1" defer></script>
-    <script src="game.js?v=ten1" defer></script>
+    <link rel="stylesheet" href="game.css?v=cove1" />
+    <script src="expansion.js?v=cove1" defer></script>
+    <script src="festival.js?v=cove1" defer></script>
+    <script src="cove.js?v=cove1" defer></script>
+    <script src="river.js?v=cove1" defer></script>
+    <script src="game.js?v=cove1" defer></script>
   </head>
   <body>
     <main id="lake" data-screen="home" data-level="1" aria-label="水獺撈星星">
@@ -46,14 +47,19 @@
       <section id="river" hidden>
         <header><img src="assets/otter.webp" alt="" /><h2>水獺撈星星</h2></header>
         <nav id="mapStops" aria-label="沿河選關"></nav>
-        <footer><span id="trailStatus"></span><button id="sail"></button></footer>
+        <span class="glass" id="trailStatus"></span>
+        <footer>
+          <div id="reaches"><button aria-label="上一段河流" id="prevReach">‹</button>
+          <span id="reachRange" aria-live="polite"></span><button id="nextReach" aria-label="下一段河流">›</button></div>
+          <button id="sail"></button>
+        </footer>
       </section>
       <button class="glass" id="toRiver" hidden>‹ 河流地圖</button>
       <section id="home" hidden>
         <h1 aria-label="水獺撈星星">
           <span>水</span><span>獺</span><span>撈</span><span>星</span><span>星</span>
         </h1>
-        <p class="subtitle">十關挑戰・每關 30 秒</p>
+        <p id="totalLabel" class="subtitle">每關 30 秒</p>
         <img
           id="hero"
           src="assets/otter.webp"
@@ -65,7 +71,10 @@
           <button id="start" class="primary">開始第一關</button>
         </div>
       </section>
-      <nav id="stages" aria-label="選擇關卡"></nav>
+      <nav id="stages" aria-label="選擇關卡">
+        <button id="trayPrev" aria-label="上一頁關卡">‹</button>
+        <button id="trayNext" aria-label="下一頁關卡">›</button>
+      </nav>
       <section id="addon" hidden>
         <h1 id="addtitle"></h1><p class="subtitle" id="addnum"></p>
         <div class="dock"><p class="guide" id="how"></p>

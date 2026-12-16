@@ -17,8 +17,23 @@ const records = ['otter.lake.best', 'otter.lake.rebound.best', 'otter.lake.rapid
 const goals = [500, 450, 360, 520, 320, 480, 400, 360, 380, 450];
 const quotas = [0,0,0,0,3,2,9,3,10,2];
 const units = ['','','','','顆綠圈星','顆彩虹星','朵睡蓮','次水柱','顆音符','枚皇冠'];
-const stageNames = Array.from('一二三四五六七八九十', n=>'第'+n+'關');
+// Append packs in river order. Existing saves always keep their original keys.
+const stagePacks = [
+  { stages: coveStages, engine: coveGame, theme: 'cove' },
+];
+const extensions = stagePacks.flatMap(pack=>pack.stages.map(stage=>({...stage,pack})));
+function activeEngine(){return extensions[level-11].pack.engine}
+const numeral=n=>n<10?'一二三四五六七八九'[n-1]:(n>=20?numeral(Math.floor(n/10)):'')+'十'+(n%10?numeral(n%10):'');
+
 const entrances = ['home','intro','rapids','wind','twins','summit','lilies','whale','musicfest','galaxy'];
+extensions.forEach((stage,i)=>{
+  goals.push(stage.score);quotas.push(stage.quota);units.push(stage.unit);
+  entrances.push('reach'+(i+11));
+  extraTours.push([stage.name,stage.how,stage.goal,stage.rules,stage.metric]);
+});
+const stageNames=goals.map((_,i)=>'第'+numeral(i+1)+'關');
+document.title='水獺撈星星｜'+numeral(goals.length)+'關大冒險';
+byId('totalLabel').textContent=numeral(goals.length)+'關挑戰・每關 30 秒';
 const titles = ['月亮湖','月光跳跳湖','激流大峽谷',...extraTours.map(stage=>stage[0])];
 const params = new URLSearchParams(location.search);
 const testing = params.get('test') === '1';
@@ -26,6 +41,7 @@ const saveRoot = testing ? 'otter.trial10.' : 'otter.six.';
 const best = Array(goals.length).fill(0);
 const passes = new Set();
 records.push('wind','twins','summit','lilies','whale','musicfest','galaxy');
+records.push(...extensions.map((_,i)=>'reach.'+(i+11)));
 records.forEach((key,i)=>records[i]=saveRoot+key);
 try {
   for(let i=1;i<=goals.length;i++)if(localStorage.getItem(saveRoot+'pass.'+i)==='yes')passes.add(i);
@@ -205,7 +221,18 @@ const buttons=stageNames.map((title,i)=>{
   nav.append(btn);
   return btn;
 });
+let trayPage=0;
+function turnTray(page){
+  trayPage=clamp(page,0,reachCount()-1);
+  nav.classList.toggle('single',buttons.length-trayPage*10<=5);
+  buttons.forEach((b,i)=>b.hidden=Math.floor(i/10)!==trayPage);
+  byId('trayPrev').disabled=trayPage===0;
+  byId('trayNext').disabled=trayPage===reachCount()-1;
+}
+byId('trayPrev').onclick=()=>turnTray(trayPage-1);
+byId('trayNext').onclick=()=>turnTray(trayPage+1);
 function refreshStages(){
+  turnTray(Math.floor((level-1)/10));
   buttons.forEach((btn,i)=>{
     const n=i+1, done=passes.has(n);
     btn.disabled=!canPlay(n);
@@ -220,6 +247,8 @@ function show(next) {
     level = canPlay(requested) ? requested : unlockedLevel();
     next = entrances[level - 1];
     lake.dataset.level = String(level);
+    lake.dataset.theme=extensions[level-11]?.pack.theme||'';
+    reachPage=Math.floor((level-1)/10);
     const track = 'assets/otter-' + (1+(level-1)%3) + '.mp3';
     if (soundtrack.getAttribute('src') !== track) soundtrack.src = track;
     byId('recordTitle').textContent = stageNames[level - 1] + '最高分';
@@ -281,7 +310,8 @@ function start() {
     shake: 0,
     moved: false,
   };
-  if(level>=7)setupFestival();
+  if(level>10)activeEngine().setup();
+  else if(level>=7)setupFestival();
   show('playing');
   updateHud();
 }
@@ -302,7 +332,7 @@ function finish() {
   const crashed = game.logHits >= logLimit;
   const won = !shortfall && !missing && !crashed;
   const advance = won && level < goals.length;
-  if(won)passes.add(level);
+  if(won){passes.add(level);if(level<goals.length)reachPage=Math.floor(level/10)}
   best[index] = Math.max(best[index], game.score);
   try {
     localStorage.setItem(records[index], String(best[index]));
@@ -311,7 +341,7 @@ function finish() {
   byId('best').textContent = byId('high').textContent = best[index];
   byId('verdict').textContent = won
     ? passes.size === goals.length && level === goals.length
-      ? '十關全破！'
+      ? numeral(goals.length)+'關全破！'
       : stageNames[index] + '過關！'
     : stageNames[index] + '未過關';
   const gaps = [];
@@ -593,7 +623,8 @@ function resolve(drop, item) {
       notes([[523, 587, 659, 784, 880, 1047][Math.min(game.combo - 1, 5)], 1319], 0.18);
     }
   }
-  if (level >= 7 && item && !hitCloud) festivalCatch(item);
+  if (level > 10 && item && !hitCloud) activeEngine().catchItem(item,drop);
+  else if (level >= 7 && item && !hitCloud) festivalCatch(item);
   if (level === 5 && item && !hitCloud) {
     label = (item.partner ? '綠圍巾 +' : '紅圍巾 +') + (game.score - beforeScore);
   }
@@ -660,7 +691,8 @@ function step(dt) {
   game.bounce = Math.max(0, game.bounce - dt);
   game.shake = Math.max(0, game.shake - dt);
   if (game.elapsed >= game.next) spawn();
-  if(level>=7)tickFestival();
+  if(level>10)activeEngine().tick();
+  else if(level>=7)tickFestival();
   if (level === 3 || level===6) {
     if(level===6)rainbowJump();
     advanceHazards(dt);
@@ -930,7 +962,8 @@ function draw(time) {
     }
     ctx.globalAlpha = 1;
   }
-  if(level>=7)festivalForeground(time);
+  if(level>10)activeEngine().foreground(time);
+  else if(level>=7)festivalForeground(time);
   for (const effect of game.effects) {
     const t = effect.age / (level === 5 ? 0.9 : 0.65);
     ctx.save();

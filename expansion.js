@@ -19,6 +19,7 @@ function configureExpansion(){
  byId('newrules').textContent=rules;
 }
 function extraHint(){
+ if(level>10)return activeEngine().hint();
  if(level>=7)return festivalHint();
  const t=game.elapsed;
  if(level===4)return t<3?'看葉子，往下風處接星':game.drops.some(d=>d.destination!=null&&!d.resolved)?'白圈星會彈起，往藍圈接！':t>22?'風變大了！小心雨雲':'順著葉子移動，接住星星';
@@ -63,6 +64,7 @@ function spawnMirror(){
  game.next+=ring?1.94:t<7?1.26:t<18?1.01:.82;
 }
 function spawnExtra(){
+ if(level>10)return activeEngine().spawn();
  if(level>=7)return spawnFestival();
  if(level===5)return spawnMirror();
  if(level===6){
@@ -132,6 +134,7 @@ function breeze(x,y,dir,time){
 }
 function sprite(img,x,y,w){if(img.naturalWidth)ctx.drawImage(img,x-w/2,y-w/2,w,w)}
 function drawExtraIntro(time){
+ if(level>10)return activeEngine().intro(time);
  if(level>=7)return festivalIntro(time);
  const t=time, bob=Math.sin(t*2),y=height*.535,sz=Math.min(156,height*.227);
  if(level===4){
@@ -150,6 +153,7 @@ function drawExtraIntro(time){
  }
 }
 function drawExtraPlay(time){
+ if(level>10)return activeEngine().backdrop(time);
  if(level>=7)return festivalBackdrop(time);
  if(level===4){
   for(const d of game.drops){
