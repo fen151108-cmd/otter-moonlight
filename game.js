@@ -20,6 +20,7 @@ const units = ['','','','','顆綠圈星','顆彩虹星','朵睡蓮','次水柱'
 // Append packs in river order. Existing saves always keep their original keys.
 const stagePacks = [
   { stages: coveStages, engine: coveGame, theme: 'cove' },
+  { stages: tideStages, engine: tideGame, theme: 'tide' },
 ];
 const extensions = stagePacks.flatMap(pack=>pack.stages.map(stage=>({...stage,pack})));
 function activeEngine(){return extensions[level-11].pack.engine}
@@ -732,9 +733,10 @@ function step(dt) {
       continue;
     }
     drop.progress += dt / drop.travel;
-    const distance = (drop.progress - 1) * (catchLine - dropStart()) + lift();
+    const curve=drop.shell?tideGame.path(drop.progress):null;
+    const distance = ((curve && drop.progress<1 ? curve[1] : drop.progress) - 1) * (catchLine - dropStart()) + lift();
     for (const item of drop.variants) {
-      item.x = item.end - item.drift * (level===4?windOffset(drop.progress):Math.max(0, 1 - drop.progress));
+      item.x = curve ? drop.shell+item.drift*curve[0] : item.end - item.drift * (level===4?windOffset(drop.progress):Math.max(0, 1 - drop.progress));
       if (item.kind === 'cloud' && item.drift)
         item.x += 19 * Math.sin(2 * Math.PI * Math.min(1, drop.progress));
     }
@@ -951,7 +953,7 @@ function draw(time) {
     const surface = catchLine + playerSize * 0.44;
     const dropY =
       drop.arc === undefined
-        ? dropStart() + (catchLine - dropStart()) * drop.progress
+        ? dropStart() + (catchLine - dropStart()) * (drop.shell && drop.progress<1?tideGame.path(drop.progress)[1]:drop.progress)
         : arcY(drop.arc, surface);
     ctx.globalAlpha = drop.resolved ? 0.3 : Math.min(1, drop.progress * 12);
     for (const item of drop.variants) {

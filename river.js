@@ -58,6 +58,14 @@ function drawRiverMap(time){
     paintShore(c);
   }
   ctx.drawImage(riverCache,0,0,width,height);
+  if(reachPage===1){
+    for(const [x,f] of [[46,.32],[344,.45]]){
+      const y=height*f+Math.sin(time*3+x)*3;
+      oval(x,y,30,8,'#acfff4');oval(x,y,26,6,'#ffd68b');
+      oval(x,y-8,10,12,'#ff7864');oval(x,y-8,10,4,'#fffce4');
+      sparkle(x,y-23,6,'#fff3a6');
+    }
+  }
   for(let i=0;i<40;i++){
     const x=(i*71+29)%390,y=(i*.371)%1*height;
     sparkle(x,y+Math.cos(i+time)*5,2.8+Math.sin(time*2+i)*2.2,i%3?'#ffeba1':'#cefff7');
