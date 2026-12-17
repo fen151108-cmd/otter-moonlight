@@ -26,6 +26,7 @@ const stagePacks = [
   { stages: iceStages, engine: iceGame, theme: 'ice' },
   { stages: arenaStages, engine: arenaGame, theme: 'arena' },
   { stages: musicStages, engine: musicGame, theme: 'music' },
+  { stages: cupStages, engine: cupGame, theme: 'cup' },
 ];
 const extensions = stagePacks.flatMap(pack=>pack.stages.map(stage=>({...stage,pack})));
 function activeEngine(){return extensions[level-11].pack.engine}
@@ -353,10 +354,11 @@ function finish() {
       ? numeral(goals.length)+'關全破！'
       : stageNames[index] + '過關！'
     : stageNames[index] + '未過關';
+  byId('end').classList.toggle('cupWon',won && level===50);
   const gaps = [];
   if (shortfall) gaps.push('差 ' + shortfall + ' 分');
   if (missing) gaps.push('少 ' + missing + ' ' + (units[index] || '顆彈跳星'));
-  const outcome=level===goals.length?'再來一局，挑戰最高分！':(testing?'下一關：':'已解鎖：')+titles[level];
+  const outcome=level===goals.length? (passes.size===50?'星河盃冠軍・50 / 50 關完成！':'星河盃完賽！回地圖補齊星星'):(testing?'下一關：':'已解鎖：')+titles[level];
   byId('story').textContent = crashed
     ? '撞到 5 次漂流木，試試上滑跳過！'
     : won
@@ -432,14 +434,14 @@ function steer(event) {
   }
   game.moved = true;
 }
-function musicPointer(event){
-  if(screen!=='playing'||!activeMusic())return false;
+function stagePointer(event){
+  if(screen!=='playing'||!usesStagePointer())return false;
   const box=lake.getBoundingClientRect();
-  musicGame.input(event.type,(event.clientX-box.left)*width/box.width,(event.clientY-box.top)*height/box.height);
+  activeEngine().input(event.type,(event.clientX-box.left)*width/box.width,(event.clientY-box.top)*height/box.height);
   return true;
 }
-function activeMusic(){return level>10&&activeEngine()===musicGame}
-lake.addEventListener('pointercancel',event=>{if(event.pointerId===pointer){musicPointer(event);pointer=null}});
+function usesStagePointer(){return level>10&&[musicGame,cupGame].includes(activeEngine())}
+lake.addEventListener('pointercancel',event=>{if(event.pointerId===pointer){stagePointer(event);pointer=null}});
 lake.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.target.closest('button')) return;
   if (screen === 'intro' && event.target.closest('#practice')) unlock();
@@ -456,7 +458,7 @@ lake.addEventListener('pointerdown', (event) => {
       (event.clientY - box.top) * height / box.height);
     return;
   }
-  if(musicPointer(event)){pointer=event.pointerId;lake.setPointerCapture(pointer);return}
+  if(stagePointer(event)){pointer=event.pointerId;lake.setPointerCapture(pointer);return}
   pointer = event.pointerId;
   swipeY = event.clientY;
   lake.setPointerCapture(pointer);
@@ -464,7 +466,7 @@ lake.addEventListener('pointerdown', (event) => {
 });
 lake.addEventListener('pointermove', (event) => {
   if (event.pointerId !== pointer) return;
-  if(musicPointer(event))return;
+  if(stagePointer(event))return;
   if (([3,6].includes(level) || level===40) && screen === 'playing') {
     swipeY = Math.max(swipeY, event.clientY);
     if (swipeY - event.clientY >= 28) {
@@ -476,7 +478,7 @@ lake.addEventListener('pointermove', (event) => {
 });
 lake.addEventListener('pointerup', (event) => {
   if (event.pointerId !== pointer) return;
-  if(musicPointer(event)){pointer=null;return}
+  if(stagePointer(event)){pointer=null;return}
   if (screen === 'playing') steer(event);
   pointer = null;
 });

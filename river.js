@@ -59,7 +59,9 @@ function drawRiverMap(time){
   }
   ctx.drawImage(riverCache,0,0,width,height);
   if(reachPage===4){
-    for(const [x,y] of [[45,.32],[330,.48],[53,.72],[322,.81]])
+    cupGame.trophy(45,height*.32+4*Math.sin(time*2),.55);
+    star(340,height*.46,18,time*.5,true);
+    for(const [x,y] of [[53,.72],[322,.81]])
       musicGame.note(x,height*y+5*Math.sin(time*2+x),x<195?'#ffe178':'#70ffdb',1.6);
   }
   if(reachPage===3){
