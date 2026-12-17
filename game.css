@@ -1133,10 +1133,10 @@ h1 span:last-child {
 #lake[data-theme='cove']{background-image:linear-gradient(#04245377,#007d9133 42%,#0034508f),url(assets/lake.webp)}
 #lake[data-level='12'],#lake[data-level='15']{background-image:linear-gradient(#44215255,#0b578139 45%,#08285199),url(assets/night.webp)}
 #lake[data-level='13']{background-image:linear-gradient(#13295166,#008ca238 45%,#042a4bae),url(assets/rapids.webp)}
-#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice']) #addtitle span:nth-child(n+3){color:#ffb495;text-shadow:0 .65cqw #cb4c4e}
-#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice']) #swipe{background:#041c3edb;border:1px solid #8ce6f177;color:#e0fbff;border-radius:4cqw;width:96%;left:2%;font-size:min(4.03cqw,2.95cqh);padding:.4em 0;bottom:max(env(safe-area-inset-bottom),1.2cqh)}
-#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice']) #how{white-space:pre-line}
-#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice']) #playNew{font-size:min(5.75cqw,4cqh)}
+#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice'],[data-theme='arena']) #addtitle span:nth-child(n+3){color:#ffb495;text-shadow:0 .65cqw #cb4c4e}
+#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice'],[data-theme='arena']) #swipe{background:#041c3edb;border:1px solid #8ce6f177;color:#e0fbff;border-radius:4cqw;width:96%;left:2%;font-size:min(4.03cqw,2.95cqh);padding:.4em 0;bottom:max(env(safe-area-inset-bottom),1.2cqh)}
+#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice'],[data-theme='arena']) #how{white-space:pre-line}
+#lake:is([data-theme='cove'],[data-theme='tide'],[data-theme='sky'],[data-theme='wind'],[data-theme='ice'],[data-theme='arena']) #playNew{font-size:min(5.75cqw,4cqh)}
 #stages.single button[id^="l"]{grid-row:1/3;height:100%;font-size:min(5.9cqw,3.8cqh);flex-direction:column;gap:.16em}
 #stages.single button[id^="l"]:disabled::after{margin:.3em 0 0}
 #stages.single button.done::after{top:7%;right:9%;font-size:.58em}
@@ -1146,3 +1146,5 @@ h1 span:last-child {
 
 #lake[data-theme='wind']{background-image:linear-gradient(#273575bb,#ca796b55 52%,#123868aa),url(assets/lake.webp)}
 #lake[data-theme='ice']{background-image:linear-gradient(#181450bb,#279da355 54%,#242362aa),url(assets/night.webp)}
+
+#lake[data-theme='arena']{background-image:linear-gradient(#421858aa,#93506766 46%,#13255499),url(assets/night.webp)}

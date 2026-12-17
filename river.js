@@ -60,6 +60,7 @@ function drawRiverMap(time){
   ctx.drawImage(riverCache,0,0,width,height);
   if(reachPage===3){
     iceGame.aurora(time);
+    arenaGame.flags(time,height*.135);
     for(const [x,f] of [[46,.32],[338,.46],[65,.71],[301,.82]])iceGame.gem(x,height*f+4*Math.sin(time*2+x),24);
   }
   if(reachPage===2){
