@@ -58,6 +58,10 @@ function drawRiverMap(time){
     paintShore(c);
   }
   ctx.drawImage(riverCache,0,0,width,height);
+  if(reachPage===4){
+    for(const [x,y] of [[45,.32],[330,.48],[53,.72],[322,.81]])
+      musicGame.note(x,height*y+5*Math.sin(time*2+x),x<195?'#ffe178':'#70ffdb',1.6);
+  }
   if(reachPage===3){
     iceGame.aurora(time);
     arenaGame.flags(time,height*.135);

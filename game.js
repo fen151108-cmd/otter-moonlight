@@ -25,6 +25,7 @@ const stagePacks = [
   { stages: windStages, engine: windGame, theme: 'wind' },
   { stages: iceStages, engine: iceGame, theme: 'ice' },
   { stages: arenaStages, engine: arenaGame, theme: 'arena' },
+  { stages: musicStages, engine: musicGame, theme: 'music' },
 ];
 const extensions = stagePacks.flatMap(pack=>pack.stages.map(stage=>({...stage,pack})));
 function activeEngine(){return extensions[level-11].pack.engine}
@@ -431,6 +432,14 @@ function steer(event) {
   }
   game.moved = true;
 }
+function musicPointer(event){
+  if(screen!=='playing'||!activeMusic())return false;
+  const box=lake.getBoundingClientRect();
+  musicGame.input(event.type,(event.clientX-box.left)*width/box.width,(event.clientY-box.top)*height/box.height);
+  return true;
+}
+function activeMusic(){return level>10&&activeEngine()===musicGame}
+lake.addEventListener('pointercancel',event=>{if(event.pointerId===pointer){musicPointer(event);pointer=null}});
 lake.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.target.closest('button')) return;
   if (screen === 'intro' && event.target.closest('#practice')) unlock();
@@ -447,6 +456,7 @@ lake.addEventListener('pointerdown', (event) => {
       (event.clientY - box.top) * height / box.height);
     return;
   }
+  if(musicPointer(event)){pointer=event.pointerId;lake.setPointerCapture(pointer);return}
   pointer = event.pointerId;
   swipeY = event.clientY;
   lake.setPointerCapture(pointer);
@@ -454,6 +464,7 @@ lake.addEventListener('pointerdown', (event) => {
 });
 lake.addEventListener('pointermove', (event) => {
   if (event.pointerId !== pointer) return;
+  if(musicPointer(event))return;
   if (([3,6].includes(level) || level===40) && screen === 'playing') {
     swipeY = Math.max(swipeY, event.clientY);
     if (swipeY - event.clientY >= 28) {
@@ -465,6 +476,7 @@ lake.addEventListener('pointermove', (event) => {
 });
 lake.addEventListener('pointerup', (event) => {
   if (event.pointerId !== pointer) return;
+  if(musicPointer(event)){pointer=null;return}
   if (screen === 'playing') steer(event);
   pointer = null;
 });
