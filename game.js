@@ -434,6 +434,12 @@ lake.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.target.closest('button')) return;
   if (screen === 'intro' && event.target.closest('#practice')) unlock();
   else if (screen !== 'playing') return;
+  if (screen === 'playing' && level === 29) {
+    const box = lake.getBoundingClientRect();
+    windGame.tap((event.clientX - box.left) * width / box.width,
+      (event.clientY - box.top) * height / box.height);
+    return;
+  }
   pointer = event.pointerId;
   swipeY = event.clientY;
   lake.setPointerCapture(pointer);
@@ -468,6 +474,11 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.repeat) {
     if (screen === 'playing') pause();
     else if (screen === 'paused') resume();
+  }
+  if (screen === 'playing' && level === 29 && ['ArrowLeft','ArrowRight','Enter',' '].includes(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) windGame.key(event.key);
+    return;
   }
   if (screen !== 'playing' || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   event.preventDefault();
