@@ -441,6 +441,12 @@ lake.addEventListener('pointerdown', (event) => {
       (event.clientY - box.top) * height / box.height);
     return;
   }
+  if (screen === 'playing' && [36,37,39].includes(level)) {
+    const box = lake.getBoundingClientRect();
+    arenaGame.tap((event.clientX - box.left) * width / box.width,
+      (event.clientY - box.top) * height / box.height);
+    return;
+  }
   pointer = event.pointerId;
   swipeY = event.clientY;
   lake.setPointerCapture(pointer);
@@ -448,10 +454,10 @@ lake.addEventListener('pointerdown', (event) => {
 });
 lake.addEventListener('pointermove', (event) => {
   if (event.pointerId !== pointer) return;
-  if ([3,6].includes(level) && screen === 'playing') {
+  if (([3,6].includes(level) || level===40) && screen === 'playing') {
     swipeY = Math.max(swipeY, event.clientY);
     if (swipeY - event.clientY >= 28) {
-      leap();
+      if(level===40)arenaGame.hop();else leap();
       swipeY = event.clientY;
     }
   }
@@ -465,11 +471,11 @@ lake.addEventListener('pointerup', (event) => {
 lake.addEventListener('lostpointercapture', (event) => {
   if (event.pointerId === pointer) pointer = null;
 });
-byId('jump').onclick = leap;
+byId('jump').onclick = () => { if(level===40 && screen==='playing')arenaGame.hop(); else leap(); };
 window.addEventListener('keydown', (event) => {
-  if (screen === 'playing' && [3,6].includes(level) && ['ArrowUp', ' '].includes(event.key)) {
+  if (screen === 'playing' && ([3,6].includes(level) || level===40) && ['ArrowUp', ' '].includes(event.key)) {
     event.preventDefault();
-    if (!event.repeat) leap();
+    if (!event.repeat){ if(level===40)arenaGame.hop(); else leap(); }
     return;
   }
   if (event.key === 'Escape' && !event.repeat) {

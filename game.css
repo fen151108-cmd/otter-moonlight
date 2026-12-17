@@ -1012,7 +1012,8 @@ h1 span:last-child {
 #lake[data-level="4"]{background-image:linear-gradient(#043c4733,#2c8b4226 60%,#00253780),url(assets/lake.webp)}
 #lake[data-level="5"]{background-image:linear-gradient(#26254c33,#176a8555),url(assets/night.webp)}
 #lake[data-level="6"]{background-image:linear-gradient(#48214a55,#48112011 60%,#0a1b4899),url(assets/rapids.webp)}
-#lake[data-level="6"] #jump,#lake[data-level="6"] #wood{display:flex}
+#lake[data-level="6"] #jump,#lake[data-level="6"] #wood,#lake[data-level="40"] #jump{display:flex}
+#lake[data-level="40"] #swipe{width:70%;left:2%}
 #lake[data-level="6"] #swipe{position:absolute;bottom:max(var(--foot),1.6cqh);height:clamp(38px,5.7cqh,50px);display:flex;align-items:center;justify-content:center;left:27%;width:46%;font-size:3.95cqw}
 #lake:is([data-level="4"],[data-level="5"],[data-level="6"]) #hud{background:linear-gradient(#041831aa,transparent 25%)}
 #lake:is([data-level="4"],[data-level="5"],[data-level="6"]) #swipe{text-shadow:0 2px 4px #001626,0 0 12px #00132e}
