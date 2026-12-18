@@ -3,7 +3,15 @@
 const riverX=[130,214,275,220,126,106,186,274,247,151];
 const riverY=i=>.864-i*.072;
 const reachCount=()=>Math.ceil(goals.length/10);
+const placeNames=['星湖','珊瑚灣','雲風谷','極光原','星河岸'];
+const placeKept=['星燈','珍珠','風箏','冰晶','樂章'];
 let reachPage=0;
+function reachCleared(page){
+  const first=page*10+1,last=Math.min(goals.length,first+9);
+  for(let n=first;n<=last;n++)if(!passes.has(n))return false;
+  return last>=first;
+}
+function fullClear(){return passes.size===goals.length}
 function makeRiverMenu(){
   reachPage=clamp((parseInt(params.get('reach'),10)||Math.ceil((testing?1:unlockedLevel())/10))-1,0,reachCount()-1);
   byId('prevReach').onclick=()=>changeReach(-1);
@@ -35,8 +43,9 @@ function refreshRiver(){
   const target=nextStop(),first=10*reachPage+1,last=Math.min(goals.length,first+9);
   byId('prevReach').disabled=reachPage===0;
   byId('nextReach').disabled=reachPage===reachCount()-1;
-  byId('reachRange').textContent=first+'–'+last+' 關';
+  byId('reachRange').textContent=placeNames[reachPage]+'　'+first+'–'+last;
   lake.dataset.reach=String(reachPage);
+  lake.dataset.kept=reachCleared(reachPage)?'yes':'no';
   for(let i=1;i<=goals.length;i++){
     const b=byId('stop'+i);
     b.hidden=i<first||i>last;
@@ -45,7 +54,8 @@ function refreshRiver(){
     b.setAttribute('aria-current',String(i===target));
     b.setAttribute('aria-label',stageNames[i-1]+' '+titles[i-1]+(b.disabled?'，未解鎖':passes.has(i)?'，已過關':''));
   }
-  byId('trailStatus').textContent=testing?'試玩・自由選關':'已過關 '+passes.size+' / '+goals.length;
+  const prize=reachPage===4&&fullClear()?'冠軍杯':placeKept[reachPage];
+  byId('trailStatus').textContent=(testing?'試玩・自由選關':'已過關 '+passes.size+' / '+goals.length)+(reachCleared(reachPage)?'・留下'+prize:'');
   byId('sail').textContent=(target<first||target>last?'返回':passes.has(target)?'重玩':'開始')+stageNames[target-1]+' ›';
 }
 let riverCache;
@@ -59,10 +69,16 @@ function drawRiverMap(time){
   }
   ctx.drawImage(riverCache,0,0,width,height);
   if(reachPage===4){
-    cupGame.trophy(45,height*.32+4*Math.sin(time*2),.55);
+    if(fullClear())cupGame.trophy(332,height*.2+3*Math.sin(time*2),.8);
     star(340,height*.46,18,time*.5,true);
     for(const [x,y] of [[53,.72],[322,.81]])
       musicGame.note(x,height*y+5*Math.sin(time*2+x),x<195?'#ffe178':'#70ffdb',1.6);
+  }
+  if(reachCleared(reachPage)&&!(reachPage===4&&fullClear())){
+    const x=[70,320,64,326,70][reachPage],y=height*[.34,.3,.28,.3,.34][reachPage];
+    ctx.save();ctx.translate(x,y+4*Math.sin(time*2));
+    ctx.strokeStyle='#ffe9a0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#fff6c8';ctx.font='900 16px Round,sans-serif';ctx.textAlign='center';ctx.fillText('★',0,6);ctx.restore();
   }
   if(reachPage===3){
     iceGame.aurora(time);
@@ -107,7 +123,8 @@ function paintShore(c){
   function pool(x,y,rx,ry,color){
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
   }
-  c.fillStyle=grad(0,.27,reachPage===1?['#26184a','#834471','#f89479','#ffd490']:['#081641','#224985','#6ecbd5','#278786']);c.fillRect(0,0,390,h);
+  const sky=reachPage===4?['#14082c','#3c2c78','#e7b16a','#ffe0ae']:reachPage===3?['#07182e','#1d4c86','#b7e7f6','#f3fbff']:reachPage===2?['#2a1848','#7154a4','#f0d0ff','#fff3d2']:reachPage===1?['#26184a','#834471','#f89479','#ffd490']:['#081641','#224985','#6ecbd5','#278786'];
+  c.fillStyle=grad(0,.27,sky);c.fillRect(0,0,390,h);
   for(let i=0;i<86;i++)pool(random()*390,random()*h*.19,random()*1.3,1,'#fffbd499');
   c.save();c.shadowColor='#fff79e';c.shadowBlur=24;pool(363,h*.127,13,13,'#ffe999');c.restore();
   pool(369,h*.121,12,12,'#264d85');
@@ -120,7 +137,7 @@ function paintShore(c){
     }
     c.lineTo(390,h);c.fill();
   }
-  c.fillStyle=grad(.18,1,reachPage===3?['#77cfc9','#3875ae','#443a85','#102552']:reachPage===2?['#bd92cd','#7556ab','#464990','#232a68']:reachPage===1?['#035d7d','#109998','#086180','#043555']:['#13526a','#24685b','#115361','#093b52']);
+  c.fillStyle=grad(.18,1,reachPage===4?['#3a2c86','#241456','#141038','#0c0a24']:reachPage===3?['#e9f8ff','#8ec4ea','#2d679e','#102848']:reachPage===2?['#bd92cd','#7556ab','#464990','#232a68']:reachPage===1?['#035d7d','#109998','#086180','#043555']:['#13526a','#24685b','#115361','#093b52']);
   c.beginPath();c.moveTo(0,h*.17);
   c.quadraticCurveTo(170,h*.265,390,h*.174);c.lineTo(390,h);c.lineTo(0,h);c.fill();
   for(let i=0;i<245;i++){
@@ -128,6 +145,15 @@ function paintShore(c){
     pool(x,y,7+random()*49,4+random()*12,['#4a9c662e','#113e5840','#539f8138'][i%3]);
   }
   function pine(x,y,s){
+    if(reachPage===4){
+      pool(x,y,5*s,2*s,'#2a186044');
+      c.strokeStyle='#ffe7a4';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-16*s);c.stroke();
+      pool(x,y-16*s,5*s,3.5*s,x%2?'#ffe178':'#c7b0ff');return;
+    }
+    if(reachPage===3){
+      pool(x,y,9*s,3*s,'#d7f4ff66');
+      c.fillStyle='#f7fdff';c.beginPath();c.moveTo(x,y-20*s);c.lineTo(x+7*s,y);c.lineTo(x-7*s,y);c.fill();return;
+    }
     if(reachPage===2){
       pool(x,y,25*s,7*s,'#dab6ff45');pool(x-6*s,y-4*s,11*s,8*s,'#ffe6ff44');return;
     }

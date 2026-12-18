@@ -1071,6 +1071,22 @@ function draw(time) {
     ctx.restore();
     ctx.globalAlpha = 1;
   }
+  if(screen==='playing' && level<=10 && game && game.elapsed<3) drawOpenGesture(time);
+}
+function drawOpenGesture(time){
+  const marks=['‹  ›','↓','↑','→','‹ ›','↑','↔','●','♪','★'];
+  ctx.save();
+  ctx.globalAlpha=.94;
+  ctx.translate(width/2,height*.58);
+  ctx.scale(1+.05*Math.sin(time*6),1+.05*Math.sin(time*6));
+  ctx.textAlign='center';
+  ctx.font='900 58px Round, sans-serif';
+  ctx.lineWidth=8;
+  ctx.strokeStyle='#102044';
+  ctx.fillStyle='#fff6c4';
+  ctx.strokeText(marks[level-1],0,0);
+  ctx.fillText(marks[level-1],0,0);
+  ctx.restore();
 }
 function frame(now) {
   if (screen === 'playing') advance(now);

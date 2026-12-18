@@ -1118,6 +1118,13 @@ h1 span:last-child {
 #lake[data-screen="river"] #river header{transform:translateX(-2cqw)}
 /* River reaches keep each stop big enough for a phone. */
 #trailStatus{position:absolute;left:4%;top:max(1.5cqh,env(safe-area-inset-top));padding:.42em .95em;font-size:min(3.86cqw,2.7cqh)}
+#reachRange{font-weight:700}
+#lake .dock .guide strong{display:block;font-size:1.45em;letter-spacing:.14em;color:#fff6c2}
+#lake .dock .guide span{display:block;margin-top:.2em;font-size:.78em;opacity:.88}
+#intro .guide::before,#lake[data-level="4"] #addon .guide::before,#lake[data-level="5"] #addon .guide::before,#lake[data-level="7"] #addon .guide::before{content:'‹  ›';display:block;font-size:1.7em;color:#fff6c2;letter-spacing:.12em}
+#lake[data-level="6"] #addon .guide::before,#lake[data-level="8"] #addon .guide::before{content:'↑';display:block;font-size:1.7em;color:#fff6c2}
+#lake[data-level="9"] #addon .guide::before{content:'♪';display:block;font-size:1.7em;color:#fff6c2}
+#lake[data-level="10"] #addon .guide::before{content:'★';display:block;font-size:1.7em;color:#fff6c2}
 #river footer{padding-left:1cqw}
 #reaches{display:flex;flex:1;align-items:center;justify-content:space-between;margin-right:1cqw;font-size:min(4.1cqw,2.55cqh);white-space:nowrap}
 #reaches button{width:11.5cqw;height:5.7cqh;border-radius:99px;color:#97fffa;background:#206092a8;font:700 min(8cqw,4cqh)/1 sans-serif}
